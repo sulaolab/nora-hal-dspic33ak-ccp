@@ -1,0 +1,184 @@
+# dsPIC33AK CCP Input Capture HAL
+
+Independent open-source project.
+
+This is not an official Microchip software product.
+
+Thin hardware abstraction layer for dsPIC33AK SCCP/MCCP Input Capture. It
+provides raw timestamp capture through polling or a small ISR callback helper.
+Applications retain ownership of board routing, clock setup, and all
+measurement policy.
+
+## Features
+
+- Input Capture on dsPIC33AK SCCP/MCCP peripherals
+- 16-bit and 32-bit timestamps
+- rising, falling, both-edge, every-fourth-rising, and every-sixteenth-rising capture modes
+- capture-event interrupt postscaler
+- polling API
+- ISR callback helper
+- FIFO overflow detection
+
+This HAL intentionally does not provide:
+
+- PWM or Output Compare
+- a general timer API
+- frequency, period, duty-cycle, or sample-rate calculations
+- PPS configuration
+- CLKGEN configuration or clock-frequency verification
+- DMA
+
+## Supported device
+
+Currently supported:
+
+- dsPIC33AK512MPS512 (CCP1 through CCP9)
+
+`dsPIC33AK128MC106` is not yet implemented. By default, selecting an
+unsupported device causes a compile-time error. A multi-target application that
+deliberately excludes this HAL on an unsupported target can define
+`DSPIC33AK_CCP_ICAP_ALLOW_UNSUPPORTED_STUBS`; in that mode, every API reports
+that no CCP instance is available.
+
+## Tested with
+
+- Device: dsPIC33AK512MPS512, revision 1
+- Compiler: MPLAB XC-DSC 3.31.01
+- Device Family Pack: Microchip dsPIC33AK-MP_DFP 1.3.185
+- Host tests: Visual Studio Build Tools on Windows
+- Hardware capture: CCP1 and CCP2 at approximately 48 kHz
+
+## Repository layout
+
+~~~text
+include/  public API and self-contained register definitions
+src/      HAL implementation
+examples/ minimal polling and callback integrations
+tests/    host-side validation and header-compilation checks
+docs/     design and ownership boundaries
+~~~
+
+## Integration
+
+The application prepares hardware outside the HAL, then uses the HAL for raw
+capture delivery.
+
+~~~text
+Configure PPS
+      |
+Configure CLKGEN or the peripheral clock
+      |
+Configure HAL
+      |
+Start capture
+      |
+Read raw timestamps
+~~~
+
+1. Route the desired signal to the selected ICx input with PPS.
+2. Prepare the selected peripheral clock source.
+3. Call `dspic33ak_ccp_icap_configure()`.
+4. Select exactly one delivery model for an instance: polling or callback.
+5. Call `dspic33ak_ccp_icap_start()`.
+6. Calculate period, frequency, filtering, or rate control in application code.
+
+The HAL does not measure the clock. `timebase_src_hz` is supplied by the
+application, and `dspic33ak_ccp_icap_timebase_hz()` returns that value divided
+by the selected prescaler.
+
+## Polling example
+
+Call this after the application has configured PPS and the selected clock. The
+complete source is in [examples/polling](examples/polling/main.c).
+
+~~~c
+const dspic33ak_ccp_icap_config_t cfg = {
+    .source          = DSPIC33AK_CCP_SRC_PIN,
+    .edge            = DSPIC33AK_CCP_EDGE_EVERY_RISING,
+    .clock           = DSPIC33AK_CCP_CLK_PERIPHERAL,
+    .prescaler       = DSPIC33AK_CCP_PS_1,
+    .use_32bit       = true,
+    .irq_ops         = DSPIC33AK_CCP_IRQ_EVERY_EVENT,
+    .irq_enable      = false,
+    .irq_priority    = 0u,
+    .timebase_src_hz = 100000000u,
+};
+
+(void)dspic33ak_ccp_icap_configure(DSPIC33AK_CCP1, &cfg);
+(void)dspic33ak_ccp_icap_start(DSPIC33AK_CCP1);
+~~~
+
+Read a timestamp with `dspic33ak_ccp_icap_read()`. Unsigned subtraction of two
+32-bit timestamps gives the elapsed tick count across one timer wrap.
+
+## Callback example
+
+The complete source is in [examples/callback](examples/callback/main.c). By
+default, interrupt vectors belong to the application. The application defines
+the vector and forwards it to the HAL helper:
+
+~~~c
+void __attribute__((interrupt, no_auto_psv)) _CCP1Interrupt(void)
+{
+    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP1);
+}
+~~~
+
+Alternatively, define `DSPIC33AK_CCP_ICAP_DEFINE_CCP1_VECTOR=1` while
+compiling the HAL source to let the HAL define only CCP1's vector. Global and
+per-instance vector options are documented in the public header.
+
+Callbacks run in interrupt context. They must be short, non-blocking, and must
+not share an instance with the polling path.
+
+## Architecture
+
+~~~text
+Application
+    |
+    +-- PPS routing, clock setup, rate calculation, filtering, control policy
+    |
+CCP Input Capture HAL
+    |
+    +-- CCP configuration, timestamp capture, FIFO handling, ISR helper
+    |
+SFRs
+~~~
+
+More detail is in [docs/architecture.md](docs/architecture.md).
+
+## Timing and clock notes
+
+For Input Capture, the HAL explicitly programs:
+
+~~~text
+CCPxCON1.SYNC[4:0] = 11111
+CCPxCON1.TRIGEN    = 0
+~~~
+
+This selects the free-running Input Capture time base and avoids depending on
+the reset value or an unconfigured synchronization source.
+
+The family data sheet's Input Capture prose refers to CLKGEN12 for
+`CLKSEL = 001`, while its clock-peripheral allocation table and XC-DSC DFP
+1.3.185 identify that encoding as CLKGEN13. This HAL follows the device
+allocation table and DFP, so `DSPIC33AK_CCP_CLK_CLKGEN13` is the public name.
+
+## Test and example builds
+
+On Windows with Visual Studio Build Tools installed:
+
+~~~powershell
+pwsh -NoProfile -File .\tests\run_host_tests.ps1
+pwsh -NoProfile -File .\examples\build_examples.ps1
+~~~
+
+The host tests validate public-header self-containment, invalid-parameter
+handling, no writes for invalid configurations, free-running synchronization,
+callback registration, overflow handling, and timebase calculation. The example
+build compiles both integration examples against a minimal test-only `xc.h`
+SFR declaration layer; it does not replace target compilation with XC-DSC.
+
+## License
+
+MIT No Attribution License (MIT-0). See [LICENSE](LICENSE).

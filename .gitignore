@@ -1,0 +1,22 @@
+# Host-test and compiler outputs
+*.obj
+*.o
+*.d
+*.elf
+*.hex
+*.map
+*.exe
+*.pdb
+*.ilk
+*.idb
+
+# Test/example output directories retain only their .gitignore sentinels.
+tests/out/*
+!tests/out/.gitignore
+examples/out/*
+!examples/out/.gitignore
+
+# MPLAB X and Visual Studio per-user state
+MPLABXLog.xml
+MPLABXLog.xml.lck
+.vs/
