@@ -6,8 +6,8 @@ param()
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$includeDir = Join-Path $repoRoot 'include'
-$sourceFile = Join-Path $repoRoot 'src\dspic33ak_ccp_input_capture.c'
+$includeDir = Join-Path $repoRoot 'src'
+$sourceFile = Join-Path $repoRoot 'src\nora_ccp_input_capture_dspic33ak.c'
 $fakeXcDir = Join-Path $repoRoot 'tests\fake_xc'
 $outDir = Join-Path $PSScriptRoot 'out'
 $vsDevCmd = @(Get-ChildItem 'C:\Program Files\Microsoft Visual Studio' -Recurse -Filter VsDevCmd.bat -ErrorAction SilentlyContinue |

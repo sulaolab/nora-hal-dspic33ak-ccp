@@ -1,0 +1,233 @@
+# NORA migration — where these sources come from (2026-08-09)
+
+This repository used to be the place where the dsPIC33AK CCP Input Capture HAL
+was edited. It is now a **published snapshot** of a tree that runs on silicon.
+This document records what moved, and the evidence that the move was faithful.
+
+## The chain
+
+    dsp-sonora main, src/hal_ccp_input_capture/  ->  here
+
+Note what is *not* in that chain: `dspic33ak-hal-starter`. Nine of the ten
+NORA-HAL snapshots are published through the starter, because the starter carries
+a `src/hal_<module>/` copy of each. It has no CCP Input Capture module, so for
+this HAL the honest upstream anchor is the audio-board project directly. Anything
+else in this document would be a claim about a file that does not exist.
+
+The direction matters more than the path. The upstream tree is where 16-bit and
+32-bit capture at ~48 kHz is actually clocked by hardware; this repository cannot
+run anything. A fix made here and not there would be a fork, and the next refresh
+would silently revert it. **Report issues against the upstream project.**
+
+## What the commits did
+
+| commit | what |
+|---|---|
+| `a4161ef` (on `main`) | **renormalise `LICENSE`** — the blob had CRLF baked in, against this repository's own `.gitattributes` policy, so the file showed as permanently modified and `git checkout --` could not clear it. `git add --renormalize` fixed the blob; `git diff --ignore-all-space` is empty across it. |
+| `21cb76a` | **rename only** — 3 files, all detected as R100, 0 insertions and 0 deletions. The namespace change and the `include/` flattening are therefore reviewable without any content in the diff. |
+| `8de6f33` | **content refresh** — `src/` and `tests/` replaced with the upstream bytes. 14 files changed, 947 insertions, 330 deletions. |
+
+`prepare/v1.0.0` was deleted. It was a superseded release-prep branch whose only
+difference from `main` was a weaker `.gitattributes` and `.gitignore`.
+
+### The rename mapping
+
+    include/dspic33ak_ccp_input_capture.h      -> src/nora_ccp_input_capture.h
+    include/dspic33ak_ccp_input_capture_reg.h  -> src/nora_ccp_input_capture_dspic33ak_reg.h
+    src/dspic33ak_ccp_input_capture.c          -> src/nora_ccp_input_capture_dspic33ak.c
+
+The public header lost the chip name entirely, because it is processor-neutral:
+one header, one backend per silicon family. The two implementation files kept it
+as a `_dspic33ak` suffix. That tag is the device family this backend drives — not
+`_dspic33a`, which is the *core* family (dsPIC33A) and one level too coarse. A
+dsPIC33CK backend would be `_dspic33ck`, never `_dspic33c`.
+
+`include/` is gone: the header now sits beside its backend, matching the nine
+sibling repositories and the upstream module folder this snapshot comes from.
+Headers are included by bare name, so a consumer changes only the include path.
+
+The refresh also brought in files this repository never had:
+`nora_ccp_input_capture_dspic33ak_fast.h` (hot-path static inlines),
+`nora_ccp_input_capture_conf_dspic33ak.h_example`, `src/README.md`, and the two
+fake-`xc.h` trees plus three test cases under `tests/`.
+
+## Proof of identity with the upstream tree
+
+Blob hashes, so EOL policy cannot disturb the comparison: git normalises line
+endings into the blob on both sides, and this repository's working tree is CRLF
+while the upstream one is not.
+
+`src/` — **6 of 6 identical**
+
+| file | blob | bytes |
+|---|---|---|
+| `README.md` | `9b1c6fce7c27` | 6758 |
+| `nora_ccp_input_capture.h` | `dcbedc6105d2` | 7852 |
+| `nora_ccp_input_capture_conf_dspic33ak.h_example` | `4a4aa3d45038` | 596 |
+| `nora_ccp_input_capture_dspic33ak.c` | `9ef33ffe005c` | 17857 |
+| `nora_ccp_input_capture_dspic33ak_fast.h` | `08befeb734fa` | 5649 |
+| `nora_ccp_input_capture_dspic33ak_reg.h` | `1a6f04403aa7` | 2589 |
+
+`tests/` — **8 of 9 identical**
+
+| file | blob | bytes |
+|---|---|---|
+| `fake_xc/xc.h` | `8b494373c6a2` | 3521 |
+| `fake_xc_no_ccp9/xc.h` | `7ced062a7006` | 3406 |
+| `out/.gitignore` | `d6b7ef32c847` | 14 |
+| `test_header_ak128.c` | `2712829195a4` | 70 |
+| `test_header_api.c` | `0c1833d2a3c3` | 101 |
+| `test_header_reg.c` | `66b45a7ffc36` | 224 |
+| `test_unsupported.c` | `5f47d326adbf` | 3246 |
+| `test_validation.c` | `ec05b34a30b9` | 4380 |
+| `run_host_tests.ps1` | `da67606121a2` (upstream `c6f4cd0c7c7a`) | **differs** |
+
+The one difference is deliberate and is the minimum possible. Upstream the HAL
+sits at `<repo>/src/hal_ccp_input_capture` and the runner resolves `$repoRoot`
+two levels up; here the module is published flat, so `$halDir` is `<repo>/src`
+and `$repoRoot` is one level up. Two assignment lines changed, the SPDX header
+was restored, and a comment states the change in the file itself. Every test `.c`
+file was checked to be path-free and is published verbatim — the cases
+themselves are upstream's, unedited.
+
+## What actually changed in the content refresh
+
+Method: reverse-normalise each new file (`nora_` → `dspic33ak_`, `NORA_` →
+`DSPIC33AK_`, then collapse the `_dspic33ak` backend tag out of file names,
+include guards and backend-private macros) and diff against the pre-rename blob.
+Whatever survives that is, by construction, not naming.
+
+| file | + | − | of which non-comment |
+|---|---|---|---|
+| `nora_ccp_input_capture.h` | 19 | 27 | +1 / −15 |
+| `nora_ccp_input_capture_dspic33ak_reg.h` | 1 | 2 | 0 / 0 |
+| `nora_ccp_input_capture_dspic33ak.c` | 114 | 55 | +85 / −44 |
+
+`_reg.h`'s entire residue is a dropped `// SPDX-FileCopyrightText: 2026 SulaoLab`
+line — see the SPDX note below.
+
+### The public header: 15 lines removed, 1 added
+
+The 15 removed non-comment lines are the whole device-selection block, and they
+are the substance of this migration:
+
+```c
+-#define DSPIC33AK_CCP_DEV_AK512       (1)
+-#define DSPIC33AK_CCP_DEV_UNSUPPORTED (0)
+-#if defined(__dsPIC33AK512MPS512__)
+-#define DSPIC33AK_CCP_DEVICE DSPIC33AK_CCP_DEV_AK512
+-#elif defined(__dsPIC33AK128MC106__)
+-#if defined(DSPIC33AK_CCP_ICAP_ALLOW_UNSUPPORTED_STUBS)
+-#error "dsPIC33AK128MC106 CCP Input Capture support is not implemented yet."
+-#error "This device is not supported by the dsPIC33AK CCP Input Capture HAL."
+```
+
+Public `#define`s in the header therefore go from **6 to 1**. The device
+whitelist, the two `#error`s, and the opt-in escape hatch
+`DSPIC33AK_CCP_ICAP_ALLOW_UNSUPPORTED_STUBS` are all gone. The header is now
+device-neutral: it compiles for any part, including one with no CCP inventory.
+
+The guarantee did not disappear, it moved into the backend and got keyed on what
+the DFP header actually provides rather than on a device name:
+
+```c
+#if defined(CCP9CON1) && defined(_IFS4_CCP9IF_MASK) \
+ && defined(_IEC4_CCP9IE_MASK) && defined(_IPC16_CCP9IP_MASK)
+#define NORA_CCP_DSPIC33AK_HAS_FULL_CCP_MAP 1
+```
+
+On a part that fails that test every entry point still **exists** and reports "no
+instance available" — which is exactly what a multi-target application needed the
+opt-in macro for, now without the macro. `tests/test_unsupported.c` compiles the
+backend against `fake_xc_no_ccp9/xc.h` and calls every entry point, so a function
+that ends up inside the full-inventory branch only shows up there as a link
+error. `dsPIC33AK128MC106` is still unimplemented; it is now simply a part the
+capability test rejects.
+
+The 1 added line is the new entry point:
+
+```c
++void dspic33ak_ccp_icap_irq_clear(dspic33ak_ccp_inst_t inst);
+```
+
+(shown reverse-normalised; the real name is `nora_ccp_icap_irq_clear`). Public
+functions go from **8 to 9** — `configure`, `isr`, `overflow`, `read`,
+`set_callback`, `start`, `stop`, `timebase_hz`, and now `irq_clear`. It exists
+for the application that owns the vector, wants its own per-sample handling, and
+drains the FIFO itself with `read()`: that ISR still has to clear the CPU
+interrupt flag, and before this it had to write `IFSx` directly — which is the
+whole reason application files ended up including `<xc.h>` and the backend
+register header.
+
+### The backend: +85 / −44 non-comment
+
+Three causes, none of them a change to what the peripheral is programmed to do:
+
+* **Bit aliases replace pointer-and-mask tables.** The backend writes the DFP's
+  `_CCPnIF` / `_CCPnIE` aliases instead of per-instance `IFSx`/`IECx` pointers
+  with masks — the same change made in the i2c, uart, dma and spi-i2s-tdm HALs.
+* **The capability test**, and the "no instance available" branch behind it.
+* **`_fast.h`**, which took the hot-path work out of the `.c` file as `static
+  inline` so the ISR pays no call for it.
+
+## Known issue, inherited and deliberately not patched
+
+The host test suite stops at the `test_validation` stage, and the examples build
+fails the same way: `tests/fake_xc/xc.h` defines the `_IFSx_CCPnIF_MASK`
+capability macros but **not** the bare `_CCPnIF` / `_CCPnIE` bit-alias lvalues
+that `nora_ccp_input_capture_dspic33ak_fast.h:129-137` and
+`nora_ccp_input_capture_dspic33ak.c:213+` now write, so the compile fails with
+`C2065: '_CCP1IF': undeclared identifier`. The fake header was not updated when
+this code moved onto DFP bit aliases.
+
+This was verified not to be an artefact of the one adapted path in
+`run_host_tests.ps1`: running the upstream project's own copy of that script,
+against the upstream tree, produces the identical errors. The two header stages
+before it pass. The fix belongs upstream; patching it here would fork the test
+suite and break the byte-identity this snapshot is built on. Target compilation
+with XC-DSC against the real DFP is unaffected — the aliases exist there, and
+that is the configuration the hardware evidence below comes from.
+
+### One more upstream item: SPDX regression
+
+The refresh dropped `SPDX-FileCopyrightText: 2026 SulaoLab` from the files that
+carried it, leaving only `SPDX-License-Identifier`, and
+`nora_ccp_input_capture_dspic33ak_fast.h` carries **no SPDX line at all**. It is
+recorded here rather than corrected, for the same byte-identity reason.
+
+## Hardware evidence, with its scope
+
+The upstream tree is the audio-board project, and these sources are compiled into
+firmware that runs there: XC-DSC 3.31.01, dsPIC33AK-MP_DFP 1.3.185,
+dsPIC33AK512MPS512 revision 1, with CCP1 and CCP2 capturing at approximately
+48 kHz.
+
+State the limits honestly:
+
+* The measured configuration is 32-bit free-running capture on the rising edge
+  with the peripheral clock. The other edge modes, the postscaler settings, the
+  16-bit path and the CLKGEN13 clock source are exercised by the host validation
+  tests, not by that hardware run.
+* CCP3 through CCP9 are supported by the same table-driven backend and were not
+  individually clocked on hardware.
+* `dsPIC33AK128MC106` is a part the capability test rejects. That path is
+  compile-verified (`test_unsupported.c`) and has never run on that silicon.
+* The host suite currently cannot run to completion, per the known issue above,
+  so the validation-test claims rest on the upstream project's own record of
+  those stages passing before the bit-alias change, plus the two header stages
+  that still pass here.
+
+## Consumer impact
+
+1. Rename call sites: `dspic33ak_ccp_` → `nora_ccp_`, `DSPIC33AK_CCP` →
+   `NORA_CCP`. There are no compatibility aliases, by design.
+2. Change the include path from `include/` to `src/`. Header names are still
+   included bare.
+3. Drop `DSPIC33AK_CCP_ICAP_ALLOW_UNSUPPORTED_STUBS` if a `conf.h` or build
+   defines it. It no longer exists, and nothing replaces it — the behaviour it
+   bought is now unconditional.
+4. If an application-owned ISR was writing `IFSx` by hand to clear the capture
+   flag, it can call `nora_ccp_icap_irq_clear()` and stop including `<xc.h>` and
+   the backend register header.
+5. Nothing about the programmed peripheral behaviour changed, so a consumer that
+   only renames should see identical capture behaviour.
