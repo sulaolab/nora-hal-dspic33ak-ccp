@@ -1,7 +1,7 @@
 #ifndef NORA_CCP_INPUT_CAPTURE_DSPIC33AK_CONF_H
 #define NORA_CCP_INPUT_CAPTURE_DSPIC33AK_CONF_H
 
-// Optional project-wide configuration for the NORA dsPIC33A CCP backend.
+// Optional project-wide configuration for the NORA dsPIC33AK CCP backend.
 // The HAL defines no interrupt vectors unless one of these options is enabled.
 //
 // SPDX-License-Identifier: MIT-0
