@@ -29,8 +29,9 @@ Applications retain ownership of board routing, clock setup, and all measurement
 The public API is `nora_*` / `NORA_*`. It replaces the `dspic33ak_*` /
 `DSPIC33AK_*` namespace this repository used before 2026-08, and **there are no
 compatibility aliases** — a consumer moving to this version renames its call
-sites. The rename is purely textual: `dspic33ak_ccp_` → `nora_ccp_`,
-`DSPIC33AK_CCP` → `NORA_CCP`.
+sites. The **public** namespace migration is textual: `dspic33ak_ccp_` → `nora_ccp_`,
+`DSPIC33AK_CCP` → `NORA_CCP`. It is not a tree-wide substitution — backend-private
+names deliberately retain the silicon tag, as below.
 
 The chip name survives in exactly two places, both deliberate:
 
