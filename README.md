@@ -17,10 +17,12 @@ Applications retain ownership of board routing, clock setup, and all measurement
 > test suite. Fixes flow *into* here from that validated tree — see
 > [docs/nora_migration.md](docs/nora_migration.md).
 >
-> **One exception, 2026-08-09.** Documentation and comment corrections under `src/`
-> were made here first, ahead of the audio-board upstream. **No executable code
-> changed.** The exact files and corrections are listed in
-> [docs/nora_migration.md](docs/nora_migration.md).
+> **One exception, 2026-08-09 — since converged.** Documentation and comment
+> corrections under `src/` were made here first, ahead of the audio-board upstream.
+> **No executable code changed.** They have since been merged into that upstream
+> tree, so nothing here is ahead of it any more and the direction above holds
+> without exception. The files, the corrections, and the upstream commit are listed
+> in [docs/nora_migration.md](docs/nora_migration.md).
 
 ## Naming
 
