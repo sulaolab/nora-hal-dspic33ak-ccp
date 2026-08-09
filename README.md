@@ -1,19 +1,27 @@
 # nora-hal-dspic33ak-ccp-input-capture
 
+**NORA-HAL** — *Native On-chip Resource Assistant*
+
 Independent open-source project.
 
 This is not an official Microchip software product.
 
 Thin hardware abstraction layer for dsPIC33AK SCCP/MCCP Input Capture — part of
-**NORA-HAL** (Native On-chip Resource Assistant), a HAL family whose public API
-is namespaced `nora_*` / `NORA_*`. It provides raw timestamp capture through
-polling or a small ISR callback helper. Applications retain ownership of board
-routing, clock setup, and all measurement policy.
+**NORA-HAL**, a HAL family whose public API is namespaced `nora_*` / `NORA_*`. It
+provides raw timestamp capture through polling or a small ISR callback helper.
+Applications retain ownership of board routing, clock setup, and all measurement policy.
 
 > **This repository is a published snapshot, not the development tree.** Every
 > file under `src/` is byte-identical to its counterpart in the audio-board
 > project that runs these sources on hardware, and `tests/` is that project's
 > test suite. Fixes flow *into* here from that validated tree — see
+> [docs/nora_migration.md](docs/nora_migration.md).
+>
+> **One exception, 2026-08-09.** Comments and the folder README under `src/` were
+> corrected *here first*, ahead of the upstream tree: stale file names left behind by
+> the rename, `Nora` where the family name is `NORA`, and `dsPIC33A` where the text
+> means the dsPIC33AK backend. **No executable code changed.** The same corrections are
+> queued for upstream; the files are listed in
 > [docs/nora_migration.md](docs/nora_migration.md).
 
 ## Naming

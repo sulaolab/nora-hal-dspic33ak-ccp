@@ -39,7 +39,7 @@ without a callback, but captured values will then be discarded by the ISR.
 
 ## Backend availability
 
-The dsPIC33A backend selects its complete CCP1-through-CCP9 register table from
+The dsPIC33AK backend selects its complete CCP1-through-CCP9 register table from
 the DFP capability macros. On a device without that inventory, every API reports
 `NORA_CCP_ERR_INSTANCE`; the public API remains available without a
 device-specific preprocessor setting.
@@ -50,9 +50,9 @@ device-specific preprocessor setting.
 | --- | --- |
 | `nora_ccp_input_capture.h` | Public API and configuration types |
 | `nora_ccp_input_capture_dspic33ak.c` | Device facts, capture logic, and optional vectors |
+| `nora_ccp_input_capture_dspic33ak_fast.h` | Backend-private ISR hot-path helpers (flag clear, raw timestamp read) |
 | `nora_ccp_input_capture_dspic33ak_reg.h` | Self-contained register masks and field helpers |
 | `nora_ccp_input_capture_conf_dspic33ak.h_example` | Optional compile-time configuration example |
-| `LICENSE` | MIT-0 license |
 
 ## Integration
 

@@ -2,10 +2,10 @@
 #define NORA_CCP_INPUT_CAPTURE_DSPIC33AK_FAST_H
 
 /*
- * dsPIC33A CCP Input Capture hot-path helpers.
+ * dsPIC33AK CCP Input Capture hot-path helpers.
  *
  * This header intentionally exposes XC-DSC SFRs and is therefore never part of
- * the public NORA CCP contract. Only the dsPIC33A backend and backend-aware,
+ * the public NORA CCP contract. Only the dsPIC33AK backend and backend-aware,
  * measured hot-path consumers include it -- an application that owns the CCP
  * vector because it wants its own per-sample handling instead of the HAL's
  * callback indirection.
