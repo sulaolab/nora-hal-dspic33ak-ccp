@@ -4,6 +4,7 @@
 // Optional project-wide configuration for the NORA dsPIC33AK CCP backend.
 // The HAL defines no interrupt vectors unless one of these options is enabled.
 //
+// SPDX-FileCopyrightText: 2026 SulaoLab
 // SPDX-License-Identifier: MIT-0
 
 /* Own all CCP Input Capture vectors. */

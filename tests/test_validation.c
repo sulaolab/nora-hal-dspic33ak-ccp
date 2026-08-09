@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 SulaoLab
+// SPDX-License-Identifier: MIT-0
+
 #include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>

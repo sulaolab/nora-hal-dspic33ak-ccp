@@ -9,6 +9,7 @@
 // Reference: dsPIC33AK512MPS512 Family Data Sheet DS70005591C,
 // Section 27.3, CCP Register Summary and register descriptions.
 //
+// SPDX-FileCopyrightText: 2026 SulaoLab
 // SPDX-License-Identifier: MIT-0
 
 #include <stdbool.h>

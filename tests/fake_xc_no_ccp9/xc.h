@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 SulaoLab
+// SPDX-License-Identifier: MIT-0
+
 #ifndef TEST_FAKE_XC_NO_CCP9_H
 #define TEST_FAKE_XC_NO_CCP9_H
 

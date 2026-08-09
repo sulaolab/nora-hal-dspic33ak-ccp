@@ -61,32 +61,34 @@ while the upstream one is not.
 
 | file | blob | bytes |
 |---|---|---|
-| `README.md` | `9b1c6fce7c27` | 6758 |
-| `nora_ccp_input_capture.h` | `dcbedc6105d2` | 7852 |
-| `nora_ccp_input_capture_conf_dspic33ak.h_example` | `4a4aa3d45038` | 596 |
-| `nora_ccp_input_capture_dspic33ak.c` | `9ef33ffe005c` | 17857 |
-| `nora_ccp_input_capture_dspic33ak_fast.h` | `08befeb734fa` | 5649 |
-| `nora_ccp_input_capture_dspic33ak_reg.h` | `1a6f04403aa7` | 2589 |
+| `README.md` | `ebedab279aec` | 6847 |
+| `nora_ccp_input_capture.h` | `676c033fc895` | 7893 |
+| `nora_ccp_input_capture_conf_dspic33ak.h_example` | `c0e9166f2fc8` | 638 |
+| `nora_ccp_input_capture_dspic33ak.c` | `c811b8b6d8c6` | 17898 |
+| `nora_ccp_input_capture_dspic33ak_fast.h` | `2d607a72d04b` | 5729 |
+| `nora_ccp_input_capture_dspic33ak_reg.h` | `cb812088ff7e` | 2630 |
 
 `tests/` — **8 of 9 identical**
 
 | file | blob | bytes |
 |---|---|---|
-| `fake_xc/xc.h` | `8b494373c6a2` | 3521 |
-| `fake_xc_no_ccp9/xc.h` | `7ced062a7006` | 3406 |
+| `fake_xc/xc.h` | `da7516c4d4db` | 6758 |
+| `fake_xc_no_ccp9/xc.h` | `dafc490b9bc9` | 6622 |
 | `out/.gitignore` | `d6b7ef32c847` | 14 |
-| `test_header_ak128.c` | `2712829195a4` | 70 |
-| `test_header_api.c` | `0c1833d2a3c3` | 101 |
-| `test_header_reg.c` | `66b45a7ffc36` | 224 |
-| `test_unsupported.c` | `5f47d326adbf` | 3246 |
-| `test_validation.c` | `ec05b34a30b9` | 4380 |
-| `run_host_tests.ps1` | `da67606121a2` (upstream `c6f4cd0c7c7a`) | **differs** |
+| `test_header_ak128.c` | `cc1aa1a4c277` | 146 |
+| `test_header_api.c` | `3cfdfaccbc05` | 177 |
+| `test_header_reg.c` | `245d055f2e4b` | 300 |
+| `test_unsupported.c` | `a1f41226ee4d` | 3322 |
+| `test_validation.c` | `b66dd0128d30` | 7192 |
+| `run_host_tests.ps1` | `da67606121a2` (upstream `d2099daf1f47`) | **differs** |
 
 The one difference is deliberate and is the minimum possible. Upstream the HAL
 sits at `<repo>/src/hal_ccp_input_capture` and the runner resolves `$repoRoot`
 two levels up; here the module is published flat, so `$halDir` is `<repo>/src`
-and `$repoRoot` is one level up. Two assignment lines changed, the SPDX header
-was restored, and a comment states the change in the file itself. Every test `.c`
+and `$repoRoot` is one level up. Two assignment lines changed and a comment
+states the change in the file itself. (The SPDX header was restored here first;
+upstream carries it too since 2026-08-09, so it is no longer part of the
+difference.) Every test `.c`
 file was checked to be path-free and is published verbatim — the cases
 themselves are upstream's, unedited.
 
@@ -170,30 +172,45 @@ Three causes, none of them a change to what the peripheral is programmed to do:
 * **`_fast.h`**, which took the hot-path work out of the `.c` file as `static
   inline` so the ISR pays no call for it.
 
-## Known issue, inherited and deliberately not patched
+## Known issue, inherited — fixed upstream on 2026-08-09
 
-The host test suite stops at the `test_validation` stage, and the examples build
-fails the same way: `tests/fake_xc/xc.h` defines the `_IFSx_CCPnIF_MASK`
+**Resolved.** Kept here because the shape of the failure is the useful part.
+
+The host test suite stopped at the `test_validation` stage, and the examples build
+failed the same way: `tests/fake_xc/xc.h` defined the `_IFSx_CCPnIF_MASK`
 capability macros but **not** the bare `_CCPnIF` / `_CCPnIE` bit-alias lvalues
-that `nora_ccp_input_capture_dspic33ak_fast.h:129-137` and
-`nora_ccp_input_capture_dspic33ak.c:213+` now write, so the compile fails with
-`C2065: '_CCP1IF': undeclared identifier`. The fake header was not updated when
-this code moved onto DFP bit aliases.
+that `nora_ccp_input_capture_dspic33ak_fast.h` and
+`nora_ccp_input_capture_dspic33ak.c` write, so the compile failed with
+`C2065: '_CCP1IF': undeclared identifier`. The fake header had not been updated
+when this code moved onto DFP bit aliases — so the validation, callback, overflow
+and timebase stages had not run since that change.
 
 This was verified not to be an artefact of the one adapted path in
 `run_host_tests.ps1`: running the upstream project's own copy of that script,
-against the upstream tree, produces the identical errors. The two header stages
-before it pass. The fix belongs upstream; patching it here would fork the test
-suite and break the byte-identity this snapshot is built on. Target compilation
-with XC-DSC against the real DFP is unaffected — the aliases exist there, and
+against the upstream tree, produced the identical errors. Target compilation with
+XC-DSC against the real DFP was never affected — the aliases exist there, and
 that is the configuration the hardware evidence below comes from.
 
-### One more upstream item: SPDX regression
+The fix was made upstream and vendored here, so byte-identity is unbroken.
+`IFSx` / `IECx` in the fake are now a union of the whole word and a single-bit
+overlay: the word view keeps its `IFS1` / `IEC1` spelling through a macro, and
+each alias names the overlay bit at the position its documented mask gives —
+which is the linker's job on silicon. Because that overlay depends on
+least-significant-bit-first bitfield allocation, which the C standard does not
+promise, and because a reversed allocation would move every alias to the wrong
+bit while every test still passed, `test_validation.c` now checks all 9 IE and 9
+IF aliases against their masks before it tests anything else. All five stages
+pass, and so does `examples/build_examples.ps1`.
 
-The refresh dropped `SPDX-FileCopyrightText: 2026 SulaoLab` from the files that
-carried it, leaving only `SPDX-License-Identifier`, and
-`nora_ccp_input_capture_dspic33ak_fast.h` carries **no SPDX line at all**. It is
-recorded here rather than corrected, for the same byte-identity reason.
+### One more upstream item: SPDX regression — also fixed
+
+The refresh had dropped `SPDX-FileCopyrightText: 2026 SulaoLab` from the files
+that carried it, leaving only `SPDX-License-Identifier`, and
+`nora_ccp_input_capture_dspic33ak_fast.h` carried **no SPDX line at all**. Also
+fixed upstream on 2026-08-09 and vendored here: the copyright line is restored
+next to each existing licence line, `_fast.h` gains both, and the host tests —
+which had lost both lines — carry them again. Metadata only; no code changed.
+
 
 ## Comment corrections made here, ahead of upstream
 
@@ -249,10 +266,10 @@ State the limits honestly:
   individually clocked on hardware.
 * `dsPIC33AK128MC106` is a part the capability test rejects. That path is
   compile-verified (`test_unsupported.c`) and has never run on that silicon.
-* The host suite currently cannot run to completion, per the known issue above,
-  so the validation-test claims rest on the upstream project's own record of
-  those stages passing before the bit-alias change, plus the two header stages
-  that still pass here.
+* The host suite runs to completion again as of 2026-08-09 (all five stages, both
+  device defines, both fake DFPs), so the validation-test claims above rest on a
+  run of this snapshot's own copy rather than on the upstream project's record of
+  the stages passing before the bit-alias change.
 
 ## Consumer impact
 

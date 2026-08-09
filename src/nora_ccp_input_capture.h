@@ -12,6 +12,7 @@
 // peripheral clock routing are also owned by the integrator. Do not use
 // polling and callback delivery concurrently on the same instance.
 //
+// SPDX-FileCopyrightText: 2026 SulaoLab
 // SPDX-License-Identifier: MIT-0
 
 #include <stdbool.h>

@@ -28,6 +28,9 @@
  *   is a literal (which is the case in an ISR bound to one vector) the whole thing
  *   constant-folds to direct SFR accesses. Called with a runtime instance it does
  *   not fold and is worse than the table-driven portable call -- so don't.
+ *
+ * SPDX-FileCopyrightText: 2026 SulaoLab
+ * SPDX-License-Identifier: MIT-0
  */
 
 #include <xc.h>

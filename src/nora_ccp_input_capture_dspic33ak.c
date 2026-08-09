@@ -9,6 +9,7 @@
 // DS70005591C, Sections 11.3 and 27.3. The corresponding XC-DSC DFP declares
 // the accessed SFRs as volatile uint32_t, matching the access width below.
 //
+// SPDX-FileCopyrightText: 2026 SulaoLab
 // SPDX-License-Identifier: MIT-0
 
 #include <xc.h>

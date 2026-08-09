@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 SulaoLab
+// SPDX-License-Identifier: MIT-0
+
 /*
  * The backend on a part WITHOUT the full CCP register inventory must REPORT that,
  * not silently pretend to work.
