@@ -1,8 +1,5 @@
-// SPDX-FileCopyrightText: 2026 SulaoLab
-// SPDX-License-Identifier: MIT-0
-
-#ifndef DSPIC33AK_CCP_INPUT_CAPTURE_REG_H
-#define DSPIC33AK_CCP_INPUT_CAPTURE_REG_H
+#ifndef NORA_CCP_INPUT_CAPTURE_DSPIC33AK_REG_H
+#define NORA_CCP_INPUT_CAPTURE_DSPIC33AK_REG_H
 
 // dsPIC33AK CCP Input Capture HAL register definitions.
 //
@@ -12,6 +9,8 @@
 // Reference: dsPIC33AK512MPS512 Family Data Sheet DS70005591C,
 // Section 27.3, CCP Register Summary and register descriptions.
 //
+// SPDX-License-Identifier: MIT-0
+
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -77,4 +76,4 @@ static inline void dspic33ak_ccp_reg_write_field(volatile uint32_t *reg,
     *reg = (*reg & ~mask) | ((value << position) & mask);
 }
 
-#endif /* DSPIC33AK_CCP_INPUT_CAPTURE_REG_H */
+#endif /* NORA_CCP_INPUT_CAPTURE_DSPIC33AK_REG_H */

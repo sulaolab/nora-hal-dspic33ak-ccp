@@ -1,6 +1,3 @@
-// SPDX-FileCopyrightText: 2026 SulaoLab
-// SPDX-License-Identifier: MIT-0
-
 #ifndef TEST_FAKE_XC_H
 #define TEST_FAKE_XC_H
 
@@ -22,6 +19,37 @@ DECLARE_CCP(6);
 DECLARE_CCP(7);
 DECLARE_CCP(8);
 DECLARE_CCP(9);
+
+/*
+ * The real DFP emits every SFR as a self-referencing macro ALONGSIDE the extern:
+ *
+ *     #define CCP9CON1 CCP9CON1
+ *     extern volatile uint32_t CCP9CON1 __attribute__((__sfr__));
+ *
+ * (verified in p33AK512MPS512.h). That macro is what makes `defined(CCP9CON1)`
+ * answer "this part has a CCP9", and the backend's capability test is written
+ * against exactly that -- a DFP fact test rather than a compiler part-name test.
+ * A part without the peripheral, e.g. p33AK128MC106.h, has neither the macro nor
+ * the extern, so the test correctly selects the unsupported implementation.
+ *
+ * This fake had only the externs. `defined(CCP9CON1)` was therefore false here and
+ * ONLY here, so the host build silently took the unsupported path and
+ * nora_ccp_icap_configure() could not return OK -- test_validation.c:90. The
+ * firmware was never affected; the fake was simply not imitating the DFP closely
+ * enough on the one axis the code under test reads.
+ *
+ * A macro cannot be defined from inside another macro's body, which is why these
+ * are spelled out rather than folded into DECLARE_CCP above.
+ */
+#define CCP1CON1 CCP1CON1
+#define CCP2CON1 CCP2CON1
+#define CCP3CON1 CCP3CON1
+#define CCP4CON1 CCP4CON1
+#define CCP5CON1 CCP5CON1
+#define CCP6CON1 CCP6CON1
+#define CCP7CON1 CCP7CON1
+#define CCP8CON1 CCP8CON1
+#define CCP9CON1 CCP9CON1
 
 extern volatile uint32_t IFS1;
 extern volatile uint32_t IFS3;

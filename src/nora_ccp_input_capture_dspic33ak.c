@@ -1,66 +1,71 @@
-// SPDX-FileCopyrightText: 2026 SulaoLab
-// SPDX-License-Identifier: MIT-0
-
 // dsPIC33AK CCP Input Capture HAL
 //
 // Configures SCCP/MCCP instances for Input Capture and returns raw edge
 // timestamps through polling or an ISR callback. Period, frequency, duty ratio,
-// and sample-rate ratio calculations belong to the application. PPS routing
-// and CLKGEN configuration also belong to the integrator.
+// and sample-rate ratio calculations belong to the application. PPS and CLKGEN
+// routing also belong to the integrator.
 //
 // Register and interrupt facts: dsPIC33AK512MPS512 Family Data Sheet
-// DS70005591, CCP chapter. The corresponding XC-DSC DFP declares the accessed
-// SFRs as volatile uint32_t, matching the access width below.
+// DS70005591C, Sections 11.3 and 27.3. The corresponding XC-DSC DFP declares
+// the accessed SFRs as volatile uint32_t, matching the access width below.
 //
+// SPDX-License-Identifier: MIT-0
+
 #include <xc.h>
 
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
-#include "dspic33ak_ccp_input_capture.h"
-#include "dspic33ak_ccp_input_capture_reg.h"
+#include "nora_ccp_input_capture.h"
+#include "nora_ccp_input_capture_dspic33ak_reg.h"
+/* Also the single definition point for NORA_CCP_DSPIC33AK_HAS_FULL_CCP_MAP, so the
+ * DFP capability condition is not written twice. */
+#include "nora_ccp_input_capture_dspic33ak_fast.h"
 
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#define DSPIC33AK_CCP_ICAP_DEFINE_VECTORS (0)
-#endif
-
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP1_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP1_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP2_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP2_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP3_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP3_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP4_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP4_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP5_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP5_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP6_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP6_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP7_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP7_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP8_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP8_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
-#endif
-#ifndef DSPIC33AK_CCP_ICAP_DEFINE_CCP9_VECTOR
-#define DSPIC33AK_CCP_ICAP_DEFINE_CCP9_VECTOR DSPIC33AK_CCP_ICAP_DEFINE_VECTORS
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#define NORA_CCP_DSPIC33AK_DEFINE_VECTORS (0)
 #endif
 
-static bool ccp_inst_in_enum_range(dspic33ak_ccp_inst_t inst)
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP1_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP1_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP2_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP2_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP3_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP3_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP4_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP4_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP5_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP5_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP6_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP6_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP7_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP7_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP8_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP8_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+#ifndef NORA_CCP_DSPIC33AK_DEFINE_CCP9_VECTOR
+#define NORA_CCP_DSPIC33AK_DEFINE_CCP9_VECTOR NORA_CCP_DSPIC33AK_DEFINE_VECTORS
+#endif
+
+/* NORA_CCP_DSPIC33AK_HAS_FULL_CCP_MAP comes from the fast header included above:
+ * it needs the same DFP capability test, so the condition lives in one place. */
+
+static bool ccp_inst_in_enum_range(nora_ccp_inst_t inst)
 {
-    return (unsigned int)inst < (unsigned int)DSPIC33AK_CCP_INST_COUNT;
+    return (unsigned int)inst < (unsigned int)NORA_CCP_INST_COUNT;
 }
 
-static bool ccp_inst_present_on_device(dspic33ak_ccp_inst_t inst)
+static bool ccp_inst_present_on_device(nora_ccp_inst_t inst)
 {
-#if DSPIC33AK_CCP_DEVICE == DSPIC33AK_CCP_DEV_AK512
+#if NORA_CCP_DSPIC33AK_HAS_FULL_CCP_MAP
     return ccp_inst_in_enum_range(inst);
 #else
     (void)inst;
@@ -68,7 +73,7 @@ static bool ccp_inst_present_on_device(dspic33ak_ccp_inst_t inst)
 #endif
 }
 
-#if DSPIC33AK_CCP_DEVICE == DSPIC33AK_CCP_DEV_AK512
+#if NORA_CCP_DSPIC33AK_HAS_FULL_CCP_MAP
 
 typedef struct
 {
@@ -77,89 +82,83 @@ typedef struct
     volatile uint32_t *stat;
     volatile uint32_t *pr;
     volatile uint32_t *buf;
-    volatile uint32_t *ifs;
-    uint32_t if_mask;
-    volatile uint32_t *iec;
-    uint32_t ie_mask;
+    /* No ifs/if_mask/iec/ie_mask here.  IFSx/IECx are shared by every peripheral,
+     * so `*iec |= ie_mask` is a read-modify-write that can undo a bit another
+     * interrupt changed in between; the flag/enable bits are written through the
+     * DFP bit aliases in ccp_irq_clear_flag() / ccp_irq_set_enable() below, which
+     * also keeps the IFS1/IFS3/IFS4 bank split out of this table.  IPCx below is
+     * a different case: a 4-bit priority field hardware never writes, programmed
+     * only at configure time, so there is no concurrent writer to race with. */
     volatile uint32_t *ipc;
     uint32_t ip_mask;
     uint8_t ip_pos;
 } ccp_dev_t;
 
-static const ccp_dev_t s_ccp_dev[DSPIC33AK_CCP_INST_COUNT] =
+static const ccp_dev_t s_ccp_dev[NORA_CCP_INST_COUNT] =
 {
-    [DSPIC33AK_CCP1] = {&CCP1CON1, &CCP1CON2, &CCP1STAT, &CCP1PR, &CCP1BUF,
-                         &IFS1, _IFS1_CCP1IF_MASK, &IEC1, _IEC1_CCP1IE_MASK,
+    [NORA_CCP1] = {&CCP1CON1, &CCP1CON2, &CCP1STAT, &CCP1PR, &CCP1BUF,
                          &IPC6, _IPC6_CCP1IP_MASK, _IPC6_CCP1IP_POSITION},
-    [DSPIC33AK_CCP2] = {&CCP2CON1, &CCP2CON2, &CCP2STAT, &CCP2PR, &CCP2BUF,
-                         &IFS1, _IFS1_CCP2IF_MASK, &IEC1, _IEC1_CCP2IE_MASK,
+    [NORA_CCP2] = {&CCP2CON1, &CCP2CON2, &CCP2STAT, &CCP2PR, &CCP2BUF,
                          &IPC6, _IPC6_CCP2IP_MASK, _IPC6_CCP2IP_POSITION},
-    [DSPIC33AK_CCP3] = {&CCP3CON1, &CCP3CON2, &CCP3STAT, &CCP3PR, &CCP3BUF,
-                         &IFS1, _IFS1_CCP3IF_MASK, &IEC1, _IEC1_CCP3IE_MASK,
+    [NORA_CCP3] = {&CCP3CON1, &CCP3CON2, &CCP3STAT, &CCP3PR, &CCP3BUF,
                          &IPC7, _IPC7_CCP3IP_MASK, _IPC7_CCP3IP_POSITION},
-    [DSPIC33AK_CCP4] = {&CCP4CON1, &CCP4CON2, &CCP4STAT, &CCP4PR, &CCP4BUF,
-                         &IFS1, _IFS1_CCP4IF_MASK, &IEC1, _IEC1_CCP4IE_MASK,
+    [NORA_CCP4] = {&CCP4CON1, &CCP4CON2, &CCP4STAT, &CCP4PR, &CCP4BUF,
                          &IPC7, _IPC7_CCP4IP_MASK, _IPC7_CCP4IP_POSITION},
-    [DSPIC33AK_CCP5] = {&CCP5CON1, &CCP5CON2, &CCP5STAT, &CCP5PR, &CCP5BUF,
-                         &IFS3, _IFS3_CCP5IF_MASK, &IEC3, _IEC3_CCP5IE_MASK,
+    [NORA_CCP5] = {&CCP5CON1, &CCP5CON2, &CCP5STAT, &CCP5PR, &CCP5BUF,
                          &IPC15, _IPC15_CCP5IP_MASK, _IPC15_CCP5IP_POSITION},
-    [DSPIC33AK_CCP6] = {&CCP6CON1, &CCP6CON2, &CCP6STAT, &CCP6PR, &CCP6BUF,
-                         &IFS4, _IFS4_CCP6IF_MASK, &IEC4, _IEC4_CCP6IE_MASK,
+    [NORA_CCP6] = {&CCP6CON1, &CCP6CON2, &CCP6STAT, &CCP6PR, &CCP6BUF,
                          &IPC16, _IPC16_CCP6IP_MASK, _IPC16_CCP6IP_POSITION},
-    [DSPIC33AK_CCP7] = {&CCP7CON1, &CCP7CON2, &CCP7STAT, &CCP7PR, &CCP7BUF,
-                         &IFS4, _IFS4_CCP7IF_MASK, &IEC4, _IEC4_CCP7IE_MASK,
+    [NORA_CCP7] = {&CCP7CON1, &CCP7CON2, &CCP7STAT, &CCP7PR, &CCP7BUF,
                          &IPC16, _IPC16_CCP7IP_MASK, _IPC16_CCP7IP_POSITION},
-    [DSPIC33AK_CCP8] = {&CCP8CON1, &CCP8CON2, &CCP8STAT, &CCP8PR, &CCP8BUF,
-                         &IFS4, _IFS4_CCP8IF_MASK, &IEC4, _IEC4_CCP8IE_MASK,
+    [NORA_CCP8] = {&CCP8CON1, &CCP8CON2, &CCP8STAT, &CCP8PR, &CCP8BUF,
                          &IPC16, _IPC16_CCP8IP_MASK, _IPC16_CCP8IP_POSITION},
-    [DSPIC33AK_CCP9] = {&CCP9CON1, &CCP9CON2, &CCP9STAT, &CCP9PR, &CCP9BUF,
-                         &IFS4, _IFS4_CCP9IF_MASK, &IEC4, _IEC4_CCP9IE_MASK,
+    [NORA_CCP9] = {&CCP9CON1, &CCP9CON2, &CCP9STAT, &CCP9PR, &CCP9BUF,
                          &IPC16, _IPC16_CCP9IP_MASK, _IPC16_CCP9IP_POSITION}
 };
 
-static dspic33ak_ccp_capture_cb_t s_callback[DSPIC33AK_CCP_INST_COUNT];
-static void *s_callback_user[DSPIC33AK_CCP_INST_COUNT];
-static uint32_t s_configured_timebase_hz[DSPIC33AK_CCP_INST_COUNT];
+static nora_ccp_capture_cb_t s_callback[NORA_CCP_INST_COUNT];
+static void *s_callback_user[NORA_CCP_INST_COUNT];
+static uint32_t s_configured_timebase_hz[NORA_CCP_INST_COUNT];
 
-static bool ccp_edge_supported(dspic33ak_ccp_edge_t edge)
+static bool ccp_edge_supported(nora_ccp_edge_t edge)
 {
-    return edge == DSPIC33AK_CCP_EDGE_EVERY_RISING ||
-           edge == DSPIC33AK_CCP_EDGE_EVERY_FALLING ||
-           edge == DSPIC33AK_CCP_EDGE_EVERY_EDGE ||
-           edge == DSPIC33AK_CCP_EDGE_EVERY_4TH_RISING ||
-           edge == DSPIC33AK_CCP_EDGE_EVERY_16TH_RISING;
+    return edge == NORA_CCP_EDGE_EVERY_RISING ||
+           edge == NORA_CCP_EDGE_EVERY_FALLING ||
+           edge == NORA_CCP_EDGE_EVERY_EDGE ||
+           edge == NORA_CCP_EDGE_EVERY_4TH_RISING ||
+           edge == NORA_CCP_EDGE_EVERY_16TH_RISING;
 }
 
-static bool ccp_source_supported(dspic33ak_ccp_src_t source)
+static bool ccp_source_supported(nora_ccp_src_t source)
 {
-    return (unsigned int)source <= (unsigned int)DSPIC33AK_CCP_SRC_CLC4;
+    return (unsigned int)source <= (unsigned int)NORA_CCP_SRC_CLC4;
 }
 
-static bool ccp_clock_supported(dspic33ak_ccp_clk_t clock)
+static bool ccp_clock_supported(nora_ccp_clk_t clock)
 {
-    return clock == DSPIC33AK_CCP_CLK_PERIPHERAL ||
-           clock == DSPIC33AK_CCP_CLK_CLKGEN13 ||
-           clock == DSPIC33AK_CCP_CLK_EXT_TCKI;
+    return clock == NORA_CCP_CLK_PERIPHERAL ||
+           clock == NORA_CCP_CLK_CLKGEN13 ||
+           clock == NORA_CCP_CLK_EXT_TCKI;
 }
 
-static bool ccp_prescaler_supported(dspic33ak_ccp_prescaler_t prescaler)
+static bool ccp_prescaler_supported(nora_ccp_prescaler_t prescaler)
 {
-    return prescaler == DSPIC33AK_CCP_PS_1 ||
-           prescaler == DSPIC33AK_CCP_PS_4 ||
-           prescaler == DSPIC33AK_CCP_PS_16 ||
-           prescaler == DSPIC33AK_CCP_PS_64;
+    return prescaler == NORA_CCP_PS_1 ||
+           prescaler == NORA_CCP_PS_4 ||
+           prescaler == NORA_CCP_PS_16 ||
+           prescaler == NORA_CCP_PS_64;
 }
 
-static bool ccp_irq_ops_supported(dspic33ak_ccp_irq_ops_t irq_ops)
+static bool ccp_irq_ops_supported(nora_ccp_irq_ops_t irq_ops)
 {
-    return irq_ops == DSPIC33AK_CCP_IRQ_EVERY_EVENT ||
-           irq_ops == DSPIC33AK_CCP_IRQ_EVERY_2ND ||
-           irq_ops == DSPIC33AK_CCP_IRQ_EVERY_4TH ||
-           irq_ops == DSPIC33AK_CCP_IRQ_EVERY_8TH ||
-           irq_ops == DSPIC33AK_CCP_IRQ_EVERY_16TH;
+    return irq_ops == NORA_CCP_IRQ_EVERY_EVENT ||
+           irq_ops == NORA_CCP_IRQ_EVERY_2ND ||
+           irq_ops == NORA_CCP_IRQ_EVERY_4TH ||
+           irq_ops == NORA_CCP_IRQ_EVERY_8TH ||
+           irq_ops == NORA_CCP_IRQ_EVERY_16TH;
 }
 
-static bool ccp_config_valid(const dspic33ak_ccp_icap_config_t *config)
+static bool ccp_config_valid(const nora_ccp_icap_config_t *config)
 {
     if (config == NULL ||
         !ccp_edge_supported(config->edge) ||
@@ -177,24 +176,73 @@ static bool ccp_config_valid(const dspic33ak_ccp_icap_config_t *config)
     return true;
 }
 
-static uint32_t ccp_prescaler_divisor(dspic33ak_ccp_prescaler_t prescaler)
+static uint32_t ccp_prescaler_divisor(nora_ccp_prescaler_t prescaler)
 {
     switch (prescaler)
     {
-        case DSPIC33AK_CCP_PS_4:
+        case NORA_CCP_PS_4:
             return 4u;
-        case DSPIC33AK_CCP_PS_16:
+        case NORA_CCP_PS_16:
             return 16u;
-        case DSPIC33AK_CCP_PS_64:
+        case NORA_CCP_PS_64:
             return 64u;
-        case DSPIC33AK_CCP_PS_1:
+        case NORA_CCP_PS_1:
         default:
             return 1u;
     }
 }
 
+/*
+ * Interrupt flag / enable for one instance, through the DFP bit aliases.
+ *
+ * Each store is a literal into a named bit, so register, bit and value are all
+ * compile-time constant per arm and XC-DSC emits one bset.b / bclr.b on a
+ * register it shares with every other peripheral.  ccp_irq_set_enable() is an
+ * if/else rather than `_CCPnIE = enable` for the same reason: assigning a runtime
+ * value to a bit alias is a byte-wide read-modify-write.
+ *
+ * The flag clear delegates to nora_ccp_icap_irq_clear_hot() in the fast header -
+ * it is the same switch, and having one copy keeps the hot and portable paths
+ * from drifting.
+ */
+static void ccp_irq_set_enable(nora_ccp_inst_t inst, bool enable)
+{
+    switch (inst)
+    {
+    case NORA_CCP1:
+        if (enable) { _CCP1IE = 1; } else { _CCP1IE = 0; }
+        break;
+    case NORA_CCP2:
+        if (enable) { _CCP2IE = 1; } else { _CCP2IE = 0; }
+        break;
+    case NORA_CCP3:
+        if (enable) { _CCP3IE = 1; } else { _CCP3IE = 0; }
+        break;
+    case NORA_CCP4:
+        if (enable) { _CCP4IE = 1; } else { _CCP4IE = 0; }
+        break;
+    case NORA_CCP5:
+        if (enable) { _CCP5IE = 1; } else { _CCP5IE = 0; }
+        break;
+    case NORA_CCP6:
+        if (enable) { _CCP6IE = 1; } else { _CCP6IE = 0; }
+        break;
+    case NORA_CCP7:
+        if (enable) { _CCP7IE = 1; } else { _CCP7IE = 0; }
+        break;
+    case NORA_CCP8:
+        if (enable) { _CCP8IE = 1; } else { _CCP8IE = 0; }
+        break;
+    case NORA_CCP9:
+        if (enable) { _CCP9IE = 1; } else { _CCP9IE = 0; }
+        break;
+    default:
+        break;
+    }
+}
+
 static void ccp_icap_drain_fifo(const ccp_dev_t *device,
-                                dspic33ak_ccp_inst_t inst,
+                                nora_ccp_inst_t inst,
                                 bool dispatch_callbacks)
 {
     while ((*device->stat & DSPIC33AK_CCP_STAT_ICBNE) != 0u)
@@ -207,27 +255,27 @@ static void ccp_icap_drain_fifo(const ccp_dev_t *device,
     }
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_configure(
-    dspic33ak_ccp_inst_t inst,
-    const dspic33ak_ccp_icap_config_t *config)
+nora_ccp_status_t nora_ccp_icap_configure(
+    nora_ccp_inst_t inst,
+    const nora_ccp_icap_config_t *config)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
-        return DSPIC33AK_CCP_ERR_INSTANCE;
+        return NORA_CCP_ERR_INSTANCE;
     }
     if (!ccp_config_valid(config))
     {
-        return DSPIC33AK_CCP_ERR_PARAM;
+        return NORA_CCP_ERR_PARAM;
     }
 
     const ccp_dev_t *device = &s_ccp_dev[inst];
 
     /* Stop interrupt delivery and the module before touching capture state. */
-    *device->iec &= ~device->ie_mask;
+    ccp_irq_set_enable(inst, false);
     dspic33ak_ccp_reg_clear(device->con1, DSPIC33AK_CCP_CON1_ON);
     ccp_icap_drain_fifo(device, inst, false);
     dspic33ak_ccp_reg_clear(device->stat, DSPIC33AK_CCP_STAT_ICOV);
-    *device->ifs &= ~device->if_mask;
+    nora_ccp_icap_irq_clear_hot(inst);
 
     *device->con1 = 0u;
     *device->con2 = 0u;
@@ -271,54 +319,54 @@ dspic33ak_ccp_status_t dspic33ak_ccp_icap_configure(
 
     if (config->irq_enable)
     {
-        *device->iec |= device->ie_mask;
+        ccp_irq_set_enable(inst, true);
     }
 
-    return DSPIC33AK_CCP_OK;
+    return NORA_CCP_OK;
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_set_callback(
-    dspic33ak_ccp_inst_t inst,
-    dspic33ak_ccp_capture_cb_t callback,
+nora_ccp_status_t nora_ccp_icap_set_callback(
+    nora_ccp_inst_t inst,
+    nora_ccp_capture_cb_t callback,
     void *user)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
-        return DSPIC33AK_CCP_ERR_INSTANCE;
+        return NORA_CCP_ERR_INSTANCE;
     }
 
     s_callback[inst] = callback;
     s_callback_user[inst] = user;
-    return DSPIC33AK_CCP_OK;
+    return NORA_CCP_OK;
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_start(dspic33ak_ccp_inst_t inst)
+nora_ccp_status_t nora_ccp_icap_start(nora_ccp_inst_t inst)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
-        return DSPIC33AK_CCP_ERR_INSTANCE;
+        return NORA_CCP_ERR_INSTANCE;
     }
 
     const ccp_dev_t *device = &s_ccp_dev[inst];
     ccp_icap_drain_fifo(device, inst, false);
     dspic33ak_ccp_reg_clear(device->stat, DSPIC33AK_CCP_STAT_ICOV);
-    *device->ifs &= ~device->if_mask;
+    nora_ccp_icap_irq_clear_hot(inst);
     dspic33ak_ccp_reg_set(device->con1, DSPIC33AK_CCP_CON1_ON);
-    return DSPIC33AK_CCP_OK;
+    return NORA_CCP_OK;
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_stop(dspic33ak_ccp_inst_t inst)
+nora_ccp_status_t nora_ccp_icap_stop(nora_ccp_inst_t inst)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
-        return DSPIC33AK_CCP_ERR_INSTANCE;
+        return NORA_CCP_ERR_INSTANCE;
     }
 
     dspic33ak_ccp_reg_clear(s_ccp_dev[inst].con1, DSPIC33AK_CCP_CON1_ON);
-    return DSPIC33AK_CCP_OK;
+    return NORA_CCP_OK;
 }
 
-bool dspic33ak_ccp_icap_read(dspic33ak_ccp_inst_t inst, uint32_t *timestamp)
+bool nora_ccp_icap_read(nora_ccp_inst_t inst, uint32_t *timestamp)
 {
     if (!ccp_inst_in_enum_range(inst) ||
         !ccp_inst_present_on_device(inst) ||
@@ -337,7 +385,7 @@ bool dspic33ak_ccp_icap_read(dspic33ak_ccp_inst_t inst, uint32_t *timestamp)
     return true;
 }
 
-bool dspic33ak_ccp_icap_overflow(dspic33ak_ccp_inst_t inst, bool clear)
+bool nora_ccp_icap_overflow(nora_ccp_inst_t inst, bool clear)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
@@ -354,7 +402,7 @@ bool dspic33ak_ccp_icap_overflow(dspic33ak_ccp_inst_t inst, bool clear)
     return overflowed;
 }
 
-uint32_t dspic33ak_ccp_icap_timebase_hz(dspic33ak_ccp_inst_t inst)
+uint32_t nora_ccp_icap_timebase_hz(nora_ccp_inst_t inst)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
@@ -363,7 +411,7 @@ uint32_t dspic33ak_ccp_icap_timebase_hz(dspic33ak_ccp_inst_t inst)
     return s_configured_timebase_hz[inst];
 }
 
-void dspic33ak_ccp_icap_isr(dspic33ak_ccp_inst_t inst)
+void nora_ccp_icap_isr(nora_ccp_inst_t inst)
 {
     if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
     {
@@ -372,103 +420,113 @@ void dspic33ak_ccp_icap_isr(dspic33ak_ccp_inst_t inst)
 
     const ccp_dev_t *device = &s_ccp_dev[inst];
     ccp_icap_drain_fifo(device, inst, true);
-    *device->ifs &= ~device->if_mask;
+    nora_ccp_icap_irq_clear_hot(inst);
 }
 
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP1_VECTOR
+void nora_ccp_icap_irq_clear(nora_ccp_inst_t inst)
+{
+    if (!ccp_inst_in_enum_range(inst) || !ccp_inst_present_on_device(inst))
+    {
+        return;
+    }
+
+    nora_ccp_icap_irq_clear_hot(inst);
+}
+
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP1_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP1Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP1);
+    nora_ccp_icap_isr(NORA_CCP1);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP2_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP2_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP2Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP2);
+    nora_ccp_icap_isr(NORA_CCP2);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP3_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP3_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP3Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP3);
+    nora_ccp_icap_isr(NORA_CCP3);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP4_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP4_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP4Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP4);
+    nora_ccp_icap_isr(NORA_CCP4);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP5_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP5_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP5Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP5);
+    nora_ccp_icap_isr(NORA_CCP5);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP6_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP6_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP6Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP6);
+    nora_ccp_icap_isr(NORA_CCP6);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP7_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP7_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP7Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP7);
+    nora_ccp_icap_isr(NORA_CCP7);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP8_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP8_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP8Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP8);
+    nora_ccp_icap_isr(NORA_CCP8);
 }
 #endif
-#if DSPIC33AK_CCP_ICAP_DEFINE_CCP9_VECTOR
+#if NORA_CCP_DSPIC33AK_DEFINE_CCP9_VECTOR
 void __attribute__((interrupt, no_auto_psv)) _CCP9Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP9);
+    nora_ccp_icap_isr(NORA_CCP9);
 }
 #endif
 
 #else
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_configure(
-    dspic33ak_ccp_inst_t inst,
-    const dspic33ak_ccp_icap_config_t *config)
+nora_ccp_status_t nora_ccp_icap_configure(
+    nora_ccp_inst_t inst,
+    const nora_ccp_icap_config_t *config)
 {
     (void)config;
     (void)ccp_inst_in_enum_range(inst);
     (void)ccp_inst_present_on_device(inst);
-    return DSPIC33AK_CCP_ERR_INSTANCE;
+    return NORA_CCP_ERR_INSTANCE;
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_set_callback(
-    dspic33ak_ccp_inst_t inst,
-    dspic33ak_ccp_capture_cb_t callback,
+nora_ccp_status_t nora_ccp_icap_set_callback(
+    nora_ccp_inst_t inst,
+    nora_ccp_capture_cb_t callback,
     void *user)
 {
     (void)callback;
     (void)user;
     (void)ccp_inst_in_enum_range(inst);
     (void)ccp_inst_present_on_device(inst);
-    return DSPIC33AK_CCP_ERR_INSTANCE;
+    return NORA_CCP_ERR_INSTANCE;
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_start(dspic33ak_ccp_inst_t inst)
+nora_ccp_status_t nora_ccp_icap_start(nora_ccp_inst_t inst)
 {
     (void)ccp_inst_in_enum_range(inst);
     (void)ccp_inst_present_on_device(inst);
-    return DSPIC33AK_CCP_ERR_INSTANCE;
+    return NORA_CCP_ERR_INSTANCE;
 }
 
-dspic33ak_ccp_status_t dspic33ak_ccp_icap_stop(dspic33ak_ccp_inst_t inst)
+nora_ccp_status_t nora_ccp_icap_stop(nora_ccp_inst_t inst)
 {
     (void)ccp_inst_in_enum_range(inst);
     (void)ccp_inst_present_on_device(inst);
-    return DSPIC33AK_CCP_ERR_INSTANCE;
+    return NORA_CCP_ERR_INSTANCE;
 }
 
-bool dspic33ak_ccp_icap_read(dspic33ak_ccp_inst_t inst, uint32_t *timestamp)
+bool nora_ccp_icap_read(nora_ccp_inst_t inst, uint32_t *timestamp)
 {
     (void)timestamp;
     (void)ccp_inst_in_enum_range(inst);
@@ -476,7 +534,7 @@ bool dspic33ak_ccp_icap_read(dspic33ak_ccp_inst_t inst, uint32_t *timestamp)
     return false;
 }
 
-bool dspic33ak_ccp_icap_overflow(dspic33ak_ccp_inst_t inst, bool clear)
+bool nora_ccp_icap_overflow(nora_ccp_inst_t inst, bool clear)
 {
     (void)clear;
     (void)ccp_inst_in_enum_range(inst);
@@ -484,14 +542,20 @@ bool dspic33ak_ccp_icap_overflow(dspic33ak_ccp_inst_t inst, bool clear)
     return false;
 }
 
-uint32_t dspic33ak_ccp_icap_timebase_hz(dspic33ak_ccp_inst_t inst)
+uint32_t nora_ccp_icap_timebase_hz(nora_ccp_inst_t inst)
 {
     (void)ccp_inst_in_enum_range(inst);
     (void)ccp_inst_present_on_device(inst);
     return 0u;
 }
 
-void dspic33ak_ccp_icap_isr(dspic33ak_ccp_inst_t inst)
+void nora_ccp_icap_isr(nora_ccp_inst_t inst)
+{
+    (void)ccp_inst_in_enum_range(inst);
+    (void)ccp_inst_present_on_device(inst);
+}
+
+void nora_ccp_icap_irq_clear(nora_ccp_inst_t inst)
 {
     (void)ccp_inst_in_enum_range(inst);
     (void)ccp_inst_present_on_device(inst);
