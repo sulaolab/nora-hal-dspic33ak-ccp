@@ -23,16 +23,54 @@ DEFINE_CCP(7);
 DEFINE_CCP(8);
 DEFINE_CCP(9);
 
-volatile uint32_t IFS1;
-volatile uint32_t IFS3;
-volatile uint32_t IFS4;
-volatile uint32_t IEC1;
-volatile uint32_t IEC3;
-volatile uint32_t IEC4;
+/*
+ * The IFSx / IECx storage the fake DFP declares. It is a union of the whole word
+ * and a single-bit overlay, because the code under test reaches these registers
+ * both ways -- see fake_xc/xc.h. `IFS1` and friends are macros for the `.word`
+ * view, so the plain-word asserts below read exactly as they did before.
+ */
+fake_xc_irq_reg_t fake_xc_ifs1;
+fake_xc_irq_reg_t fake_xc_ifs3;
+fake_xc_irq_reg_t fake_xc_ifs4;
+fake_xc_irq_reg_t fake_xc_iec1;
+fake_xc_irq_reg_t fake_xc_iec3;
+fake_xc_irq_reg_t fake_xc_iec4;
 volatile uint32_t IPC6;
 volatile uint32_t IPC7;
 volatile uint32_t IPC15;
 volatile uint32_t IPC16;
+
+/*
+ * The bit aliases the backend writes (`_CCP1IE = 1;`) are single-bit lvalues
+ * overlaid on IECx / IFSx by fake_xc/xc.h. That overlay relies on
+ * least-significant-bit-first bitfield allocation, which the C standard does not
+ * promise -- and if it were reversed, every alias would land on the wrong bit
+ * while the tests below still passed, because they assert through the same alias.
+ * So check each alias against the mask the DFP documents for it, once, first.
+ */
+#define ASSERT_ALIAS(ie_reg, ie_bit, ie_mask, if_reg, if_bit, if_mask)     do                                                                     {                                                                          (ie_reg) = 0u;                                                         (ie_bit) = 1;                                                          assert((ie_reg) == (uint32_t)(ie_mask));                               (ie_bit) = 0;                                                          assert((ie_reg) == 0u);                                                (if_reg) = UINT32_MAX;                                                 (if_bit) = 0;                                                          assert((if_reg) == (uint32_t)~(uint32_t)(if_mask));                    (if_reg) = 0u;                                                     } while (0)
+
+static void assert_bit_aliases_match_masks(void)
+{
+    ASSERT_ALIAS(IEC1, _CCP1IE, _IEC1_CCP1IE_MASK,
+                 IFS1, _CCP1IF, _IFS1_CCP1IF_MASK);
+    ASSERT_ALIAS(IEC1, _CCP2IE, _IEC1_CCP2IE_MASK,
+                 IFS1, _CCP2IF, _IFS1_CCP2IF_MASK);
+    ASSERT_ALIAS(IEC1, _CCP3IE, _IEC1_CCP3IE_MASK,
+                 IFS1, _CCP3IF, _IFS1_CCP3IF_MASK);
+    ASSERT_ALIAS(IEC1, _CCP4IE, _IEC1_CCP4IE_MASK,
+                 IFS1, _CCP4IF, _IFS1_CCP4IF_MASK);
+    ASSERT_ALIAS(IEC3, _CCP5IE, _IEC3_CCP5IE_MASK,
+                 IFS3, _CCP5IF, _IFS3_CCP5IF_MASK);
+    ASSERT_ALIAS(IEC4, _CCP6IE, _IEC4_CCP6IE_MASK,
+                 IFS4, _CCP6IF, _IFS4_CCP6IF_MASK);
+    ASSERT_ALIAS(IEC4, _CCP7IE, _IEC4_CCP7IE_MASK,
+                 IFS4, _CCP7IF, _IFS4_CCP7IF_MASK);
+    ASSERT_ALIAS(IEC4, _CCP8IE, _IEC4_CCP8IE_MASK,
+                 IFS4, _CCP8IF, _IFS4_CCP8IF_MASK);
+    ASSERT_ALIAS(IEC4, _CCP9IE, _IEC4_CCP9IE_MASK,
+                 IFS4, _CCP9IF, _IFS4_CCP9IF_MASK);
+}
 
 static nora_ccp_icap_config_t valid_config(void)
 {
@@ -77,6 +115,8 @@ static void assert_invalid_without_write(nora_ccp_icap_config_t *config)
 int main(void)
 {
     nora_ccp_icap_config_t config = valid_config();
+
+    assert_bit_aliases_match_masks();
 
     CCP1CON1 = 0u;
     CCP1CON2 = 0u;
