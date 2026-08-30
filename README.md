@@ -34,11 +34,11 @@ Currently supported:
 
 - dsPIC33AK512MPS512 (CCP1 through CCP9)
 
-`dsPIC33AK128MC106` is not yet implemented. By default, selecting an
-unsupported device causes a compile-time error. A multi-target application that
-deliberately excludes this HAL on an unsupported target can define
-`DSPIC33AK_CCP_ICAP_ALLOW_UNSUPPORTED_STUBS`; in that mode, every API reports
-that no CCP instance is available.
+A device without the complete CCP1..CCP9 inventory is detected from the DFP's
+own capability macros, not from a compiler part-name test, so the public header
+stays device-neutral and always compiles. On such a device the backend builds
+its unsupported path and every API reports that no CCP instance is available;
+there is no opt-in macro and no compile-time error to suppress.
 
 ## Tested with
 
@@ -51,7 +51,7 @@ that no CCP instance is available.
 ## Repository layout
 
 ~~~text
-include/  public API and self-contained register definitions
+include/  public API, register definitions, hot-path helpers, config template
 src/      HAL implementation
 examples/ minimal polling and callback integrations
 tests/    host-side validation and header-compilation checks
@@ -77,13 +77,13 @@ Read raw timestamps
 
 1. Route the desired signal to the selected ICx input with PPS.
 2. Prepare the selected peripheral clock source.
-3. Call `dspic33ak_ccp_icap_configure()`.
+3. Call `nora_ccp_icap_configure()`.
 4. Select exactly one delivery model for an instance: polling or callback.
-5. Call `dspic33ak_ccp_icap_start()`.
+5. Call `nora_ccp_icap_start()`.
 6. Calculate period, frequency, filtering, or rate control in application code.
 
 The HAL does not measure the clock. `timebase_src_hz` is supplied by the
-application, and `dspic33ak_ccp_icap_timebase_hz()` returns that value divided
+application, and `nora_ccp_icap_timebase_hz()` returns that value divided
 by the selected prescaler.
 
 ## Polling example
@@ -92,23 +92,23 @@ Call this after the application has configured PPS and the selected clock. The
 complete source is in [examples/polling](examples/polling/main.c).
 
 ~~~c
-const dspic33ak_ccp_icap_config_t cfg = {
-    .source          = DSPIC33AK_CCP_SRC_PIN,
-    .edge            = DSPIC33AK_CCP_EDGE_EVERY_RISING,
-    .clock           = DSPIC33AK_CCP_CLK_PERIPHERAL,
-    .prescaler       = DSPIC33AK_CCP_PS_1,
+const nora_ccp_icap_config_t cfg = {
+    .source          = NORA_CCP_SRC_PIN,
+    .edge            = NORA_CCP_EDGE_EVERY_RISING,
+    .clock           = NORA_CCP_CLK_PERIPHERAL,
+    .prescaler       = NORA_CCP_PS_1,
     .use_32bit       = true,
-    .irq_ops         = DSPIC33AK_CCP_IRQ_EVERY_EVENT,
+    .irq_ops         = NORA_CCP_IRQ_EVERY_EVENT,
     .irq_enable      = false,
     .irq_priority    = 0u,
     .timebase_src_hz = 100000000u,
 };
 
-(void)dspic33ak_ccp_icap_configure(DSPIC33AK_CCP1, &cfg);
-(void)dspic33ak_ccp_icap_start(DSPIC33AK_CCP1);
+(void)nora_ccp_icap_configure(NORA_CCP1, &cfg);
+(void)nora_ccp_icap_start(NORA_CCP1);
 ~~~
 
-Read a timestamp with `dspic33ak_ccp_icap_read()`. Unsigned subtraction of two
+Read a timestamp with `nora_ccp_icap_read()`. Unsigned subtraction of two
 32-bit timestamps gives the elapsed tick count across one timer wrap.
 
 ## Callback example
@@ -120,13 +120,24 @@ the vector and forwards it to the HAL helper:
 ~~~c
 void __attribute__((interrupt, no_auto_psv)) _CCP1Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP1);
+    nora_ccp_icap_isr(NORA_CCP1);
 }
 ~~~
 
-Alternatively, define `DSPIC33AK_CCP_ICAP_DEFINE_CCP1_VECTOR=1` while
-compiling the HAL source to let the HAL define only CCP1's vector. Global and
-per-instance vector options are documented in the public header.
+Alternatively, define `NORA_CCP_DSPIC33AK_DEFINE_CCP1_VECTOR=1` while
+compiling the HAL source to let the HAL define only CCP1's vector.
+`NORA_CCP_DSPIC33AK_DEFINE_VECTORS=1` hands the HAL all of them. Copy
+`include/nora_ccp_input_capture_conf_dspic33ak.h_example` into the project as
+`nora_ccp_input_capture_conf_dspic33ak.h` to keep those choices in one place;
+the template itself is never compiled.
+
+An application that owns the vector because it wants its own per-sample handling
+can use the hot-path helpers in
+`include/nora_ccp_input_capture_dspic33ak_fast.h` --- `nora_ccp_icap_read_hot()`
+and `nora_ccp_icap_irq_clear_hot()` --- instead of reaching for the SFRs itself.
+That header deliberately exposes XC-DSC SFRs and is not part of the portable
+contract; it folds to direct register accesses only when the instance is a
+compile-time literal, which is the case in a vector bound to one instance.
 
 Callbacks run in interrupt context. They must be short, non-blocking, and must
 not share an instance with the polling path.
@@ -162,7 +173,7 @@ the reset value or an unconfigured synchronization source.
 The family data sheet's Input Capture prose refers to CLKGEN12 for
 `CLKSEL = 001`, while its clock-peripheral allocation table and XC-DSC DFP
 1.3.185 identify that encoding as CLKGEN13. This HAL follows the device
-allocation table and DFP, so `DSPIC33AK_CCP_CLK_CLKGEN13` is the public name.
+allocation table and DFP, so `NORA_CCP_CLK_CLKGEN13` is the public name.
 
 ## Test and example builds
 
@@ -173,9 +184,11 @@ pwsh -NoProfile -File .\tests\run_host_tests.ps1
 pwsh -NoProfile -File .\examples\build_examples.ps1
 ~~~
 
-The host tests validate public-header self-containment, invalid-parameter
-handling, no writes for invalid configurations, free-running synchronization,
-callback registration, overflow handling, and timebase calculation. The example
+The host tests validate public-header self-containment with and without a part
+macro, invalid-parameter handling, no writes for invalid configurations,
+free-running synchronization, callback registration, overflow handling, timebase
+calculation, and the unsupported-device path on a fake device header without the
+complete CCP inventory. The example
 build compiles both integration examples against a minimal test-only `xc.h`
 SFR declaration layer; it does not replace target compilation with XC-DSC.
 

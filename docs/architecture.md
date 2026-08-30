@@ -62,13 +62,13 @@ Use one delivery model per CCP instance.
 
 ### Polling
 
-The application repeatedly calls `dspic33ak_ccp_icap_read()`. This is suitable
+The application repeatedly calls `nora_ccp_icap_read()`. This is suitable
 when the application can service the FIFO often enough for its input rate.
 
 ### Callback
 
 The application registers a callback and forwards the matching CCP interrupt to
-`dspic33ak_ccp_icap_isr()`, or explicitly opts into a HAL-owned vector. The
+`nora_ccp_icap_isr()`, or explicitly opts into a HAL-owned vector. The
 ISR drains every queued timestamp before it clears the CPU interrupt flag.
 Callbacks execute in interrupt context and must not block.
 
@@ -81,7 +81,7 @@ The HAL sets `SYNC[4:0] = 11111` with `TRIGEN = 0`. This is the Input Capture
 free-running mode and prevents an unconfigured sync source from holding the
 timer at zero.
 
-`CLKSEL = 001` is named `DSPIC33AK_CCP_CLK_CLKGEN13`. The Input Capture prose
+`CLKSEL = 001` is named `NORA_CCP_CLK_CLKGEN13`. The Input Capture prose
 in the family data sheet calls it CLKGEN12, but the device clock-peripheral
 allocation table and XC-DSC DFP 1.3.185 identify CCP's source as CLKGEN13. The
 HAL follows those device-specific sources.

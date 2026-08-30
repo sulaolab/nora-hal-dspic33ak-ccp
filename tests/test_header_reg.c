@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 SulaoLab
 // SPDX-License-Identifier: MIT-0
 
-#include "dspic33ak_ccp_input_capture_reg.h"
+#include "nora_ccp_input_capture_dspic33ak_reg.h"
 
 int main(void)
 {

@@ -12,7 +12,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "dspic33ak_ccp_input_capture.h"
+#include "nora_ccp_input_capture.h"
 
 #if defined(__XC16)
 #define APP_CCP_ISR __attribute__((interrupt, no_auto_psv))
@@ -24,7 +24,7 @@ static volatile uint32_t s_previous_timestamp;
 static volatile uint32_t s_period_ticks;
 static volatile bool s_have_previous_timestamp;
 
-static void on_capture(dspic33ak_ccp_inst_t instance,
+static void on_capture(nora_ccp_inst_t instance,
                        uint32_t timestamp,
                        void *user)
 {
@@ -40,28 +40,28 @@ static void on_capture(dspic33ak_ccp_inst_t instance,
 
 void app_ccp_callback_init(void)
 {
-    const dspic33ak_ccp_icap_config_t config = {
-        .source          = DSPIC33AK_CCP_SRC_PIN,
-        .edge            = DSPIC33AK_CCP_EDGE_EVERY_RISING,
-        .clock           = DSPIC33AK_CCP_CLK_PERIPHERAL,
-        .prescaler       = DSPIC33AK_CCP_PS_1,
+    const nora_ccp_icap_config_t config = {
+        .source          = NORA_CCP_SRC_PIN,
+        .edge            = NORA_CCP_EDGE_EVERY_RISING,
+        .clock           = NORA_CCP_CLK_PERIPHERAL,
+        .prescaler       = NORA_CCP_PS_1,
         .use_32bit       = true,
-        .irq_ops         = DSPIC33AK_CCP_IRQ_EVERY_EVENT,
+        .irq_ops         = NORA_CCP_IRQ_EVERY_EVENT,
         .irq_enable      = true,
         .irq_priority    = 4u,
         .timebase_src_hz = 100000000u
     };
 
-    (void)dspic33ak_ccp_icap_set_callback(DSPIC33AK_CCP1,
+    (void)nora_ccp_icap_set_callback(NORA_CCP1,
                                            on_capture,
                                            NULL);
-    (void)dspic33ak_ccp_icap_configure(DSPIC33AK_CCP1, &config);
-    (void)dspic33ak_ccp_icap_start(DSPIC33AK_CCP1);
+    (void)nora_ccp_icap_configure(NORA_CCP1, &config);
+    (void)nora_ccp_icap_start(NORA_CCP1);
 }
 
 void APP_CCP_ISR _CCP1Interrupt(void)
 {
-    dspic33ak_ccp_icap_isr(DSPIC33AK_CCP1);
+    nora_ccp_icap_isr(NORA_CCP1);
 }
 
 uint32_t app_ccp_callback_period_ticks(void)

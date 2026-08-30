@@ -1,6 +1,38 @@
 # Changelog
 
+## v2.0.0
+
+Breaking: the published surface adopts the fleet-wide NORA HAL naming
+convention.
+
+- `dspic33ak_ccp_input_capture.h` -> `nora_ccp_input_capture.h` (portable API)
+- `dspic33ak_ccp_input_capture_reg.h` ->
+  `nora_ccp_input_capture_dspic33ak_reg.h` (register layer)
+- `dspic33ak_ccp_input_capture.c` -> `nora_ccp_input_capture_dspic33ak.c`
+  (backend)
+- API prefix `dspic33ak_ccp_` / `DSPIC33AK_CCP_` -> `nora_ccp_` / `NORA_CCP_`.
+  The register-layer field macros keep their `DSPIC33AK_CCP_` names: they name
+  dsPIC33AK register fields, not HAL concepts.
+
+New:
+
+- `nora_ccp_input_capture_dspic33ak_fast.h`, hot-path helpers
+  (`nora_ccp_icap_read_hot()`, `nora_ccp_icap_irq_clear_hot()`) for an
+  application that owns the vector and wants its own per-sample handling.
+- `nora_ccp_input_capture_conf_dspic33ak.h_example`, a project configuration
+  template for the vector-ownership options.
+- `nora_ccp_icap_irq_clear()`, the portable twin of the hot-path flag clear.
+
+Changed:
+
+- Unsupported devices are detected from the DFP's own capability macros instead
+  of a compiler part-name test. The public header is device-neutral and always
+  compiles; the backend builds its unsupported path by itself. The
+  `DSPIC33AK_CCP_ICAP_ALLOW_UNSUPPORTED_STUBS` opt-in is gone, and so is the
+  `#error`.
+- Interrupt flag and enable bits are written through the DFP bit aliases rather
+  than by read-modify-writing the shared IFSx / IECx word.
+
 ## v1.0.0
 
 Initial public release.
-
