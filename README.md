@@ -1,8 +1,8 @@
-# dsPIC33AK CCP Input Capture HAL
+# nora-hal-dspic33ak-ccp-input-capture
 
-Independent open-source project.
+**NORA-HAL** — *Native On-chip Resource Assistant*
 
-This is not an official Microchip software product.
+Independent open-source HAL; this is not an official Microchip software product.
 
 Thin hardware abstraction layer for dsPIC33AK SCCP/MCCP Input Capture. It
 provides raw timestamp capture through polling or a small ISR callback helper.
