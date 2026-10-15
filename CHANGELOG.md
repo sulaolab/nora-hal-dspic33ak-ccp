@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+New:
+
+- `nora_ccp_dspic33ak_timer_now()` in `nora_ccp_input_capture_dspic33ak_fast.h`,
+  the instance's current time-base count (CCPxTMR), so a consumer can measure
+  "now minus the last captured edge" on the capture's own counter.
+
 ## v2.0.0
 
 Breaking: the published surface adopts the fleet-wide NORA HAL naming

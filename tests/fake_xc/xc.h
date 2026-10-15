@@ -26,7 +26,8 @@
     extern volatile uint32_t CCP##n##CON2; \
     extern volatile uint32_t CCP##n##STAT; \
     extern volatile uint32_t CCP##n##PR;   \
-    extern volatile uint32_t CCP##n##BUF
+    extern volatile uint32_t CCP##n##BUF;  \
+    extern volatile uint32_t CCP##n##TMR
 
 DECLARE_CCP(1);
 DECLARE_CCP(2);
@@ -43,46 +44,55 @@ DECLARE_CCP(9);
 #define CCP1STAT CCP1STAT
 #define CCP1PR   CCP1PR
 #define CCP1BUF  CCP1BUF
+#define CCP1TMR  CCP1TMR
 #define CCP2CON1 CCP2CON1
 #define CCP2CON2 CCP2CON2
 #define CCP2STAT CCP2STAT
 #define CCP2PR   CCP2PR
 #define CCP2BUF  CCP2BUF
+#define CCP2TMR  CCP2TMR
 #define CCP3CON1 CCP3CON1
 #define CCP3CON2 CCP3CON2
 #define CCP3STAT CCP3STAT
 #define CCP3PR   CCP3PR
 #define CCP3BUF  CCP3BUF
+#define CCP3TMR  CCP3TMR
 #define CCP4CON1 CCP4CON1
 #define CCP4CON2 CCP4CON2
 #define CCP4STAT CCP4STAT
 #define CCP4PR   CCP4PR
 #define CCP4BUF  CCP4BUF
+#define CCP4TMR  CCP4TMR
 #define CCP5CON1 CCP5CON1
 #define CCP5CON2 CCP5CON2
 #define CCP5STAT CCP5STAT
 #define CCP5PR   CCP5PR
 #define CCP5BUF  CCP5BUF
+#define CCP5TMR  CCP5TMR
 #define CCP6CON1 CCP6CON1
 #define CCP6CON2 CCP6CON2
 #define CCP6STAT CCP6STAT
 #define CCP6PR   CCP6PR
 #define CCP6BUF  CCP6BUF
+#define CCP6TMR  CCP6TMR
 #define CCP7CON1 CCP7CON1
 #define CCP7CON2 CCP7CON2
 #define CCP7STAT CCP7STAT
 #define CCP7PR   CCP7PR
 #define CCP7BUF  CCP7BUF
+#define CCP7TMR  CCP7TMR
 #define CCP8CON1 CCP8CON1
 #define CCP8CON2 CCP8CON2
 #define CCP8STAT CCP8STAT
 #define CCP8PR   CCP8PR
 #define CCP8BUF  CCP8BUF
+#define CCP8TMR  CCP8TMR
 #define CCP9CON1 CCP9CON1
 #define CCP9CON2 CCP9CON2
 #define CCP9STAT CCP9STAT
 #define CCP9PR   CCP9PR
 #define CCP9BUF  CCP9BUF
+#define CCP9TMR  CCP9TMR
 
 /* Word / bit-alias overlay for the interrupt flag and enable banks. */
 typedef union

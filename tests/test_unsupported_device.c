@@ -22,7 +22,8 @@
     volatile uint32_t CCP##n##CON2;      \
     volatile uint32_t CCP##n##STAT;      \
     volatile uint32_t CCP##n##PR;        \
-    volatile uint32_t CCP##n##BUF
+    volatile uint32_t CCP##n##BUF;       \
+    volatile uint32_t CCP##n##TMR
 
 DEFINE_CCP(1);
 DEFINE_CCP(2);
