@@ -28,6 +28,14 @@ This HAL intentionally does not provide:
 - CLKGEN configuration or clock-frequency verification
 - DMA
 
+## Required sibling HAL
+
+This package depends on the device-neutral types and status codes in
+[`nora-hal-dspic33ak-ccp`](https://github.com/sulaolab/nora-hal-dspic33ak-ccp).
+Put that repository's `include/` directory on the include path together with
+this repository's `include/` directory. Do not copy `nora_ccp.h` into this
+package: the common CCP repository is its single standalone source.
+
 ## Supported device
 
 Currently supported:
@@ -180,8 +188,10 @@ allocation table and DFP, so `NORA_CCP_CLK_CLKGEN13` is the public name.
 On Windows with Visual Studio Build Tools installed:
 
 ~~~powershell
-pwsh -NoProfile -File .\tests\run_host_tests.ps1
-pwsh -NoProfile -File .\examples\build_examples.ps1
+pwsh -NoProfile -File .\tests\run_host_tests.ps1 `
+  -CcpIncludeDir ..\nora-hal-dspic33ak-ccp\include
+pwsh -NoProfile -File .\examples\build_examples.ps1 `
+  -CcpIncludeDir ..\nora-hal-dspic33ak-ccp\include
 ~~~
 
 The host tests validate public-header self-containment with and without a part
