@@ -3,12 +3,11 @@
 
 // NORA CCP common types
 //
-// Types shared by every NORA HAL that drives an SCCP/MCCP instance: Input
-// Capture (nora_ccp_input_capture.h) and Output Compare
-// (nora_ccp_output_compare.h). One instance runs in one mode at a time. The
-// mode-select field of the instance decides which HAL owns it, and the HALs do
-// not arbitrate between each other: configuring an instance through one HAL
-// takes it away from the other.
+// Types shared by every NORA HAL that drives an SCCP/MCCP instance, including
+// Input Capture (nora_ccp_input_capture.h) and future mode-specific HALs. One
+// instance runs in one mode at a time. The mode-select field of the instance
+// decides which HAL owns it, and the HALs do not arbitrate between each other:
+// configuring an instance through one HAL takes it away from the other.
 //
 // This header is a module of its own (NORA CCP common HAL) so that each mode
 // HAL depends on it, not on another mode HAL.

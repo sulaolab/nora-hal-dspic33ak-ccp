@@ -20,6 +20,10 @@ setup, and all measurement policy.
 - `src/nora_ccp_input_capture_dspic33ak.c`: dsPIC33AK Input Capture backend
 - register-layer and hot-path headers for applications that need them
 
+Existing integrations that copy headers manually must add `nora_ccp.h` to the
+copied include set. The mode-specific public header now consumes that shared
+contract from the same package; no sibling repository is required.
+
 ## Features
 
 - Input Capture on dsPIC33AK SCCP/MCCP peripherals
