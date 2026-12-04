@@ -1,13 +1,24 @@
-# nora-hal-dspic33ak-ccp-input-capture
+# nora-hal-dspic33ak-ccp
 
 **NORA-HAL** — *Native On-chip Resource Assistant*
 
 Independent open-source HAL; this is not an official Microchip software product.
 
-Thin hardware abstraction layer for dsPIC33AK SCCP/MCCP Input Capture. It
-provides raw timestamp capture through polling or a small ISR callback helper.
-Applications retain ownership of board routing, clock setup, and all
-measurement policy.
+Hardware abstraction package for dsPIC33AK SCCP/MCCP peripherals. It owns the
+device-neutral CCP instance, status, clock, and prescaler contract, plus the
+currently implemented Input Capture mode. Future CCP modes belong in this same
+repository so their shared types and release stay atomic.
+
+The Input Capture HAL provides raw timestamp capture through polling or a small
+ISR callback helper. Applications retain ownership of board routing, clock
+setup, and all measurement policy.
+
+## Package contents
+
+- `include/nora_ccp.h`: common contract shared by every CCP mode
+- `include/nora_ccp_input_capture.h`: portable Input Capture API
+- `src/nora_ccp_input_capture_dspic33ak.c`: dsPIC33AK Input Capture backend
+- register-layer and hot-path headers for applications that need them
 
 ## Features
 
@@ -27,14 +38,6 @@ This HAL intentionally does not provide:
 - PPS configuration
 - CLKGEN configuration or clock-frequency verification
 - DMA
-
-## Required sibling HAL
-
-This package depends on the device-neutral types and status codes in
-[`nora-hal-dspic33ak-ccp`](https://github.com/sulaolab/nora-hal-dspic33ak-ccp).
-Put that repository's `include/` directory on the include path together with
-this repository's `include/` directory. Do not copy `nora_ccp.h` into this
-package: the common CCP repository is its single standalone source.
 
 ## Supported device
 
@@ -59,8 +62,8 @@ there is no opt-in macro and no compile-time error to suppress.
 ## Repository layout
 
 ~~~text
-include/  public API, register definitions, hot-path helpers, config template
-src/      HAL implementation
+include/  common CCP contract, mode APIs, register definitions, hot-path helpers
+src/      mode-specific HAL implementations
 examples/ minimal polling and callback integrations
 tests/    host-side validation and header-compilation checks
 docs/     design and ownership boundaries
@@ -188,10 +191,8 @@ allocation table and DFP, so `NORA_CCP_CLK_CLKGEN13` is the public name.
 On Windows with Visual Studio Build Tools installed:
 
 ~~~powershell
-pwsh -NoProfile -File .\tests\run_host_tests.ps1 `
-  -CcpIncludeDir ..\nora-hal-dspic33ak-ccp\include
-pwsh -NoProfile -File .\examples\build_examples.ps1 `
-  -CcpIncludeDir ..\nora-hal-dspic33ak-ccp\include
+pwsh -NoProfile -File .\tests\run_host_tests.ps1
+pwsh -NoProfile -File .\examples\build_examples.ps1
 ~~~
 
 The host tests validate public-header self-containment with and without a part
@@ -201,6 +202,11 @@ calculation, and the unsupported-device path on a fake device header without the
 complete CCP inventory. The example
 build compiles both integration examples against a minimal test-only `xc.h`
 SFR declaration layer; it does not replace target compilation with XC-DSC.
+
+## Source and maintenance
+
+The public headers and backend are synchronized without transformation from
+the canonical Sonora development tree. See [MAINTAINERS.md](MAINTAINERS.md).
 
 ## License
 

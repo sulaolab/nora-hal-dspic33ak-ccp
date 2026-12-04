@@ -4,9 +4,16 @@
 
 New:
 
+- `nora_ccp.h`, the common device-neutral contract for all CCP modes.
 - `nora_ccp_dspic33ak_timer_now()` in `nora_ccp_input_capture_dspic33ak_fast.h`,
   the instance's current time-base count (CCPxTMR), so a consumer can measure
   "now minus the last captured edge" on the capture's own counter.
+
+Changed:
+
+- The package now owns both the common CCP contract and Input Capture mode.
+  There is no sibling-repository dependency; future CCP modes extend this
+  repository.
 
 ## v2.0.0
 

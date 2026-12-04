@@ -9,17 +9,9 @@ jobs:
   test:
     runs-on: windows-latest
     steps:
-      - name: Check out Input Capture HAL
-        uses: actions/checkout@v4
-        with:
-          path: input-capture
-      - name: Check out common CCP dependency
-        uses: actions/checkout@v4
-        with:
-          repository: sulaolab/nora-hal-dspic33ak-ccp
-          path: ccp
+      - uses: actions/checkout@v4
       - name: Run host tests and compile examples
         shell: pwsh
         run: |
-          pwsh -NoProfile -File .\input-capture\tests\run_host_tests.ps1 -CcpIncludeDir .\ccp\include
-          pwsh -NoProfile -File .\input-capture\examples\build_examples.ps1 -CcpIncludeDir .\ccp\include
+          pwsh -NoProfile -File .\tests\run_host_tests.ps1
+          pwsh -NoProfile -File .\examples\build_examples.ps1
