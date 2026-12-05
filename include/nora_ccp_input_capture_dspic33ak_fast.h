@@ -17,11 +17,10 @@
  * nora_ccp_dspic33ak_hot_regs() below -- keep the chip in their name.
  *
  * WHY THIS FILE EXISTS AT ALL
- *   An application-level ASRC clock control hand-writes _CCP1Interrupt/_CCP2Interrupt and
- *   drained the FIFO itself for speed. With no fast path to call it reached for
- *   CCP1STAT / CCP1BUF / IFS1 directly, which made it the ONE application file in
- *   the tree that included <xc.h> and a backend register header -- a port site
- *   that had nothing to do with the application's logic.
+ *   An application owning _CCP1Interrupt/_CCP2Interrupt may need to drain the FIFO
+ *   without callback overhead. This fast path keeps CCP1STAT / CCP1BUF / IFS1
+ *   access in the backend instead of requiring application logic to include
+ *   <xc.h> and manipulate device registers directly.
  *
  * SFR ACCESS FOLDS ONLY FOR A CONSTANT INSTANCE
  *   nora_ccp_dspic33ak_hot_regs() returns a small struct from a switch. When `inst`
