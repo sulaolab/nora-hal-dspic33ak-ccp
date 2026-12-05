@@ -26,6 +26,10 @@ $setup = 'call {0}{1}{0} -arch=x64 -host_arch=x64 >nul' -f $q, $vsDevCmd[0].Full
 $commands = @(
     $setup,
 
+    # Common CCP contract, directly and without any device dependency.
+    ('cl /nologo /W4 /WX /std:c11 /I{0}{1}{0} /Fo:{0}{2}\test_common_header_api.obj{0} /Fe:{0}{2}\test_common_header_api.exe{0} {0}{3}\test_common_header_api.c{0}' -f $q, $includeDir, $outDir, $testDir),
+    ('{0}{1}\test_common_header_api.exe{0}' -f $q, $outDir),
+
     # Public contract, with the part macro defined.
     ('cl /nologo /W4 /WX /std:c11 /D__dsPIC33AK512MPS512__ /I{0}{1}{0} /Fo:{0}{2}\test_header_api.obj{0} /Fe:{0}{2}\test_header_api.exe{0} {0}{3}\test_header_api.c{0}' -f $q, $includeDir, $outDir, $testDir),
     ('{0}{1}\test_header_api.exe{0}' -f $q, $outDir),
@@ -52,4 +56,4 @@ if ($LASTEXITCODE -ne 0) {
     throw "Host tests failed with exit code $LASTEXITCODE."
 }
 
-Write-Host 'CCP Input Capture host tests: PASS'
+Write-Host 'NORA CCP host tests: PASS'

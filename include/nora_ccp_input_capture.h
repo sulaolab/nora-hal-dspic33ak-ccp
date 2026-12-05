@@ -18,28 +18,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/** CCP instances in the public API namespace. */
-typedef enum
-{
-    NORA_CCP1 = 0,
-    NORA_CCP2,
-    NORA_CCP3,
-    NORA_CCP4,
-    NORA_CCP5,
-    NORA_CCP6,
-    NORA_CCP7,
-    NORA_CCP8,
-    NORA_CCP9,
-    NORA_CCP_INST_COUNT
-} nora_ccp_inst_t;
-
-/** API return status. */
-typedef enum
-{
-    NORA_CCP_OK = 0,
-    NORA_CCP_ERR_INSTANCE,
-    NORA_CCP_ERR_PARAM
-} nora_ccp_status_t;
+/* Instance, status, clock and prescaler types shared with Output Compare. */
+#include "nora_ccp.h"
 
 /** CCPxCON1.MOD encodings supported in Input Capture mode. */
 typedef enum
@@ -63,28 +43,6 @@ typedef enum
     NORA_CCP_SRC_CLC3 = 0x6,
     NORA_CCP_SRC_CLC4 = 0x7
 } nora_ccp_src_t;
-
-/**
- * Supported CCPxCON1.CLKSEL time-base clock encodings.
- *
- * The active backend maps CLKSEL = 0x1 to Clock Generator 13. The Input
- * Capture prose's reference to CLKGEN12 is a data-sheet inconsistency.
- */
-typedef enum
-{
-    NORA_CCP_CLK_PERIPHERAL = 0x0,
-    NORA_CCP_CLK_CLKGEN13   = 0x1,
-    NORA_CCP_CLK_EXT_TCKI   = 0x7
-} nora_ccp_clk_t;
-
-/** CCPxCON1.TMRPS time-base prescaler encodings. */
-typedef enum
-{
-    NORA_CCP_PS_1  = 0x0,
-    NORA_CCP_PS_4  = 0x1,
-    NORA_CCP_PS_16 = 0x2,
-    NORA_CCP_PS_64 = 0x3
-} nora_ccp_prescaler_t;
 
 /**
  * Publicly supported CCPxCON1.OPS interrupt/capture-event postscalers.

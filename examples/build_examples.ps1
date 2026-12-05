@@ -33,4 +33,4 @@ if ($LASTEXITCODE -ne 0) {
     throw "Example build failed with exit code $LASTEXITCODE."
 }
 
-Write-Host 'CCP Input Capture examples: PASS'
+Write-Host 'NORA CCP Input Capture examples: PASS'

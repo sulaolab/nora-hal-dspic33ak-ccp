@@ -4,9 +4,21 @@
 
 New:
 
+- `nora_ccp.h`, the common device-neutral contract for all CCP modes.
+- `NORA_CCP_ERR_BUSY` in the common status contract. No currently published
+  Input Capture API returns it; it reserves the result used by future
+  asynchronous-clock operations.
 - `nora_ccp_dspic33ak_timer_now()` in `nora_ccp_input_capture_dspic33ak_fast.h`,
   the instance's current time-base count (CCPxTMR), so a consumer can measure
   "now minus the last captured edge" on the capture's own counter.
+
+Changed:
+
+- The package now owns both the common CCP contract and Input Capture mode.
+  There is no sibling-repository dependency; future CCP modes extend this
+  repository.
+- Integrations that previously copied only the Input Capture headers must now
+  also copy `include/nora_ccp.h`, which those headers include.
 
 ## v2.0.0
 
