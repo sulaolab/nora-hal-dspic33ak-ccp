@@ -446,17 +446,16 @@ void nora_ccp_icap_irq_clear(nora_ccp_inst_t inst)
  * THIS IS ABOUT NESTING. Every nesting level runs at a higher IPL than the one it
  * preempted, so every level gets a DIFFERENT bank automatically, and interrupts at
  * equal IPL cannot preempt each other at all. Depth is bounded at 7 by the IPL range
- * -- which is also why there is no bank-exhaustion case to guard: this project assigns
- * only IPL 3..5 (see the rate-monotonic assignment in the ASRC app), all well inside
- * the seven arrays. An IPL above 7 would have no array, and nothing here can reach one.
+ * -- which is also why there is no bank-exhaustion case to guard: hardware interrupt
+ * priorities are 1..7 and each nesting level uses its own array. Equal-priority
+ * interrupts cannot nest. Trap handlers are a separate case, described below.
  *
  * The vectors below are one-line thunks calling an out-of-line handler, so they touch
  * nothing beyond the argument registers and `context` takes their prologues to ZERO
  * pushes. That matters beyond code size: prologue pushes at an ISR's first instruction
- * are the documented trigger of the A1 silicon STACK ERROR -- see the DO-NOT-REVERT
- * note in the application-level ASRC clock control, and the
- * per-vector noinline bodies in nora_spi_i2s_tdm_dspic33ak.c for the case where the
- * pushes are W8+ and `context` cannot remove them.
+ * were associated with AK512 A1 STACK ERROR in controlled stress tests. W8+ are
+ * not banked: when a body needs them, keep their saves inside an out-of-line
+ * function rather than the vector prologue. Verify the emitted vector disassembly.
  *
  * NOT for trap handlers: a trap runs in whatever register context the CPU was already
  * in, so it cannot rely on a bank of its own.
